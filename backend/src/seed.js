@@ -1,0 +1,274 @@
+import bcrypt from 'bcryptjs';
+import { connectDB } from './config/db.js';
+import { env } from './config/env.js';
+import {
+  Category,
+  CompanyContent,
+  Job,
+  Location,
+  Package,
+  User,
+} from './models/index.js';
+
+const CATEGORIES = [
+  {
+    slug: 'lt-ht-works',
+    nameEn: 'LT and HT Works',
+    nameMr: 'एल.टी. आणि एच.टी. कामे',
+    descriptionEn: 'Low Tension and High Tension electrical line installation, poles, and substation works.',
+    descriptionMr: 'लो टेन्शन आणि हाय टेन्शन विद्युत लाईन उभारणी, खांब आणि सबस्टेशन कामे.',
+    icon: 'Zap',
+    order: 1,
+  },
+  {
+    slug: 'transformer-dtc',
+    nameEn: 'Transformer (DTC)',
+    nameMr: 'ट्रान्सफॉर्मर (DTC)',
+    descriptionEn: 'Distribution Transformer Centre erection, testing, commissioning, and oil filtration.',
+    descriptionMr: 'डिस्ट्रिब्युशन ट्रान्सफॉर्मर केंद्र उभारणी, चाचणी आणि दुरुस्ती कामे.',
+    icon: 'Cpu',
+    order: 2,
+  },
+  {
+    slug: 'solar',
+    nameEn: 'Solar',
+    nameMr: 'सोलर (सौर ऊर्जा)',
+    descriptionEn: 'Rooftop and ground-mounted solar PV system installation and maintenance.',
+    descriptionMr: 'रूफटॉप आणि ग्राउंड-माउंटेड सोलर पॅनेल बसविणे व देखभाल.',
+    icon: 'Sun',
+    order: 3,
+  },
+  {
+    slug: 'manpower-supply',
+    nameEn: 'Manpower Supply',
+    nameMr: 'मनुष्यबळ पुरवठा',
+    descriptionEn: 'Skilled and semi-skilled electrical technicians, helpers, and site supervisors.',
+    descriptionMr: 'कुशल व अर्धकुशल इलेक्ट्रिशियन, हेल्पर आणि साईट सुपरवायझर पुरवठा.',
+    icon: 'Users',
+    order: 4,
+  },
+  {
+    slug: 'maintenance-services',
+    nameEn: 'Maintenance Services',
+    nameMr: 'देखभाल व दुरुस्ती सेवा',
+    descriptionEn: 'Preventive and breakdown maintenance for industrial, commercial, and government sites.',
+    descriptionMr: 'औद्योगिक, व्यावसायिक आणि शासकीय ठिकाणांची नियमित व तातडीची देखभाल.',
+    icon: 'Wrench',
+    order: 5,
+  },
+  {
+    slug: 'industrial-wiring',
+    nameEn: 'Industrial Wiring',
+    nameMr: 'इंडस्ट्रियल वायरिंग',
+    descriptionEn: 'Heavy-duty factory wiring, control panels, earthing, and cable tray installations.',
+    descriptionMr: 'कारखाने वायरिंग, कंट्रोल पॅनेल, अर्थिंग आणि केबल ट्रे कामे.',
+    icon: 'Factory',
+    order: 6,
+  },
+  {
+    slug: 'house-wiring',
+    nameEn: 'House Wiring',
+    nameMr: 'हाऊस वायरिंग',
+    descriptionEn: 'Safe residential concealed and surface wiring, MCB distribution boards, and earthing.',
+    descriptionMr: 'घरगुती सुरक्षित वायरिंग, एमसीबी बॉक्स आणि अर्थिंग कामे.',
+    icon: 'Home',
+    order: 7,
+  },
+  {
+    slug: 'house-keeping',
+    nameEn: 'House Keeping',
+    nameMr: 'हाऊस किपिंग',
+    descriptionEn: 'Facility cleaning, office upkeep, and institutional housekeeping services.',
+    descriptionMr: 'कार्यालयीन, औद्योगिक व संस्थात्मक स्वच्छता आणि देखभाल सेवा.',
+    icon: 'Sparkles',
+    order: 8,
+  },
+  {
+    slug: 'pest-control',
+    nameEn: 'Pest Control',
+    nameMr: 'पेस्ट कंट्रोल',
+    descriptionEn: 'Approved commercial, residential, and government facility pest management.',
+    descriptionMr: 'शासकीय, व्यावसायिक आणि घरगुती परिसरासाठी प्रमाणित कीटक नियंत्रण सेवा.',
+    icon: 'ShieldCheck',
+    order: 9,
+  },
+];
+
+const LOCATIONS = [
+  { state: 'Maharashtra', district: 'Nanded', taluka: 'Nanded', city: 'Nanded' },
+  { state: 'Maharashtra', district: 'Nanded', taluka: 'Loha', city: 'Loha' },
+  { state: 'Maharashtra', district: 'Nanded', taluka: 'Kinwat', city: 'Kinwat' },
+  { state: 'Maharashtra', district: 'Latur', taluka: 'Latur', city: 'Latur' },
+  { state: 'Maharashtra', district: 'Parbhani', taluka: 'Parbhani', city: 'Parbhani' },
+  { state: 'Maharashtra', district: 'Chhatrapati Sambhajinagar', taluka: 'Aurangabad', city: 'Chhatrapati Sambhajinagar' },
+  { state: 'Maharashtra', district: 'Pune', taluka: 'Pune City', city: 'Pune' },
+  { state: 'Maharashtra', district: 'Mumbai Suburban', taluka: 'Andheri', city: 'Mumbai' },
+];
+
+const PACKAGES = [
+  {
+    code: '1_month',
+    nameEn: '1 Month Plan',
+    nameMr: '१ महिना प्लॅन',
+    durationDays: 30,
+    priceInr: 199,
+    featuresEn: ['Full job contact details', 'Unlimited job views', 'WhatsApp job alerts (opt-in)'],
+    featuresMr: ['कामाचा संपूर्ण तपशील व संपर्क', 'अमर्यादित कामे पहा', 'व्हॉट्सअॅप जॉब अलर्ट (संमतीनुसार)'],
+    isRecommended: false,
+  },
+  {
+    code: '3_months',
+    nameEn: '3 Months Plan',
+    nameMr: '३ महिने प्लॅन',
+    durationDays: 90,
+    priceInr: 499,
+    featuresEn: ['Full job contact details', 'Priority WhatsApp alerts', 'Best value for active workers'],
+    featuresMr: ['कामाचा संपूर्ण तपशील व संपर्क', 'प्राधान्य व्हॉट्सअॅप अलर्ट', 'सर्वाधिक लोकप्रिय प्लॅन'],
+    isRecommended: true,
+  },
+  {
+    code: '1_year',
+    nameEn: '1 Year Plan',
+    nameMr: '१ वर्ष प्लॅन',
+    durationDays: 365,
+    priceInr: 1499,
+    featuresEn: ['Full year access', 'All districts & categories', 'Downloadable payment receipts'],
+    featuresMr: ['संपूर्ण वर्षभर प्रवेश', 'सर्व जिल्हे व श्रेणी', 'पेमेंट पावती डाउनलोड'],
+    isRecommended: false,
+  },
+];
+
+async function seed() {
+  await connectDB();
+  console.log('Connected to MongoDB. Seeding Phase 1 data...');
+
+  for (const cat of CATEGORIES) {
+    await Category.findOneAndUpdate({ slug: cat.slug }, cat, {
+      upsert: true,
+      new: true,
+    });
+  }
+
+  for (const loc of LOCATIONS) {
+    await Location.findOneAndUpdate(loc, { ...loc, isActive: true }, { upsert: true });
+  }
+
+  for (const pkg of PACKAGES) {
+    await Package.findOneAndUpdate({ code: pkg.code }, pkg, { upsert: true });
+  }
+
+  await CompanyContent.findOneAndUpdate(
+    { key: 'main' },
+    {
+      key: 'main',
+      introTitleEn: 'Trusted Government Electrical & Infrastructure Contractor',
+      introTitleMr: 'विश्वासार्ह शासकीय विद्युत आणि पायाभूत सुविधा कॉन्ट्रॅक्टर',
+      introBodyEn:
+        'Dhanashree Electromech Industry delivers reliable LT/HT electrical works, DTC transformer installations, solar projects, industrial wiring, and skilled manpower across Maharashtra.',
+      introBodyMr:
+        'धनश्री इलेक्ट्रॉमेक इंडस्ट्री संपूर्ण महाराष्ट्रात विश्वासार्ह LT/HT विद्युत कामे, DTC ट्रान्सफॉर्मर उभारणी, सोलर प्रकल्प, इंडस्ट्रियल वायरिंग आणि कुशल मनुष्यबळ सेवा प्रदान करते.',
+      stats: {
+        servicesCount: 9,
+        districtsCovered: 8,
+        supportDays: '24x7',
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  const passwordHash = await bcrypt.hash(env.seedAdminPassword, 12);
+  const newAdminEmail = env.seedAdminEmail.toLowerCase();
+
+  // Remove stale admin accounts that do not match the configured SEED_ADMIN_EMAIL
+  await User.updateMany(
+    { role: 'admin', email: { $ne: newAdminEmail }, deletedAt: null },
+    { $set: { deletedAt: new Date(), isBlocked: true } }
+  );
+
+  const mobileTakenByOther = await User.findOne({
+    mobile: env.seedAdminMobile,
+    email: { $ne: newAdminEmail },
+    deletedAt: null,
+  });
+
+  const adminUser = await User.findOneAndUpdate(
+    { email: newAdminEmail },
+    {
+      role: 'admin',
+      email: newAdminEmail,
+      ...(mobileTakenByOther ? {} : { mobile: env.seedAdminMobile }),
+      passwordHash,
+      preferredLanguage: 'mr',
+      isBlocked: false,
+      deletedAt: null,
+    },
+    { upsert: true, new: true }
+  );
+
+  const allCategories = await Category.find({ isActive: true }).sort({ order: 1 });
+  const payOptions = [
+    '₹18,000 - ₹22,000 / month',
+    '₹20,000 - ₹26,000 / month',
+    '₹850 / day',
+    '₹950 / day',
+    '₹24,000 - ₹30,000 / month',
+  ];
+  const contacts = [
+    { person: 'दत्ता बरेवाड', phone: '7620260516' },
+    { person: 'प्रदिपकुमार मानखेडकर', phone: '7875393780' },
+  ];
+
+  // Ensure each of the 9 service categories has 10 jobs and Marathi fields
+  for (const cat of allCategories) {
+    const existingJobs = await Job.find({ category: cat._id }).sort({ createdAt: 1 });
+    for (let i = 0; i < existingJobs.length; i++) {
+      const ej = existingJobs[i];
+      if (!ej.titleMr || !ej.descriptionMr) {
+        const idx = i + 1;
+        const loc = ej.location || LOCATIONS[0];
+        ej.titleMr = ej.titleMr || `${cat.nameMr} — साईट काम #${idx} (${loc.district})`;
+        ej.descriptionMr =
+          ej.descriptionMr ||
+          `${cat.descriptionMr} ${loc.city || loc.taluka || loc.district}, ${loc.district} येथे ${cat.nameMr} प्रकल्पासाठी त्वरित कामगार आवश्यकता आहे. सुरक्षा साहित्य व साईट मार्गदर्शन दिले जाईल.`;
+        await ej.save();
+      }
+    }
+
+    const existingCount = existingJobs.length;
+    const needed = Math.max(0, 10 - existingCount);
+    if (needed === 0) continue;
+
+    const batch = [];
+    for (let i = 0; i < needed; i++) {
+      const idx = existingCount + i + 1;
+      const loc = LOCATIONS[(idx + cat.order) % LOCATIONS.length];
+      const contact = contacts[idx % contacts.length];
+      const status = idx % 3 === 0 ? 'ongoing' : 'new';
+
+      batch.push({
+        title: `${cat.nameEn} — Site Work #${idx} (${loc.district})`,
+        titleMr: `${cat.nameMr} — साईट काम #${idx} (${loc.district})`,
+        category: cat._id,
+        location: loc,
+        description: `${cat.descriptionEn} Immediate requirement for ${cat.nameEn} project at ${loc.city}, ${loc.district}. Safety gear and site guidance provided.`,
+        descriptionMr: `${cat.descriptionMr} ${loc.city}, ${loc.district} येथे ${cat.nameMr} प्रकल्पासाठी त्वरित कामगार आवश्यकता आहे. सुरक्षा साहित्य व साईट मार्गदर्शन दिले जाईल.`,
+        payRange: payOptions[idx % payOptions.length],
+        vacancies: 2 + (idx % 6),
+        startDate: new Date(),
+        contactPerson: contact.person,
+        contactPhone: contact.phone,
+        status,
+        createdBy: adminUser._id,
+      });
+    }
+    await Job.insertMany(batch);
+  }
+
+  console.log('Seed completed successfully.');
+  process.exit(0);
+}
+
+seed().catch((err) => {
+  console.error('Seed failed:', err);
+  process.exit(1);
+});

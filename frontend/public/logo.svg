@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 210" fill="none">
+  <defs>
+    <linearGradient id="deBlueGrad" x1="80" y1="25" x2="195" y2="185" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#032366" />
+      <stop offset="50%" stop-color="#045AA8" />
+      <stop offset="100%" stop-color="#032366" />
+    </linearGradient>
+    <linearGradient id="deBoltGrad" x1="20" y1="150" x2="265" y2="75" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6A00" />
+      <stop offset="50%" stop-color="#FFC20E" />
+      <stop offset="100%" stop-color="#FF6A00" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Top-Left Orange Accent Arc -->
+  <path
+    d="M62 42 C82 24, 102 18, 122 14 C96 22, 78 32, 62 42 Z"
+    fill="#FF6A00"
+  />
+
+  <!-- Inner Top-Left Blue Orbital Swoosh -->
+  <path
+    d="M44 134 C24 88, 66 26, 136 22 C164 20, 186 28, 200 40 C180 28, 156 26, 132 30 C76 38, 36 88, 52 130 Z"
+    fill="url(#deBlueGrad)"
+  />
+
+  <!-- Bold Letter D -->
+  <path
+    d="M84 38 H138 C178 38, 206 64, 206 112 C206 160, 178 186, 138 186 H84 V38 Z M116 66 V158 H136 C160 158, 172 142, 172 112 C172 82, 160 66, 136 66 H116 Z"
+    fill="url(#deBlueGrad)"
+    stroke="#FFFFFF"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+
+  <!-- Sweeping Orange/Yellow Swoosh into Lightning Bolt -->
+  <path
+    d="M66 56 C20 96, 14 152, 62 162 C86 167, 108 158, 126 144 L164 80 L146 118 L184 96 L114 186 L136 142 L94 154 C36 168, 8 122, 42 74 C50 64, 58 58, 66 56 Z"
+    fill="url(#deBoltGrad)"
+    stroke="#FFFFFF"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+
+  <!-- Lightning Bolt Tail Extending Right -->
+  <path
+    d="M144 118 L270 74 L176 114 L144 118 Z"
+    fill="url(#deBoltGrad)"
+    stroke="#FFFFFF"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+  />
+</svg>
