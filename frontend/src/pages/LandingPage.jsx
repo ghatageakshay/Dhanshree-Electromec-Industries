@@ -27,6 +27,7 @@ import { CountUpStat } from '../components/landing/CountUpStat';
 import {
   SERVICE_ICONS,
   SERVICE_IMAGES,
+  SERVICE_IMAGE_STYLES,
   ServiceDetailModal,
 } from '../components/landing/ServiceDetailModal';
 import { Badge } from '../components/ui/Badge';
@@ -340,7 +341,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 3. ALL 9 SERVICES */}
+      {/* 3. ALL SERVICES */}
       <section id="services" className="lp-light-tech py-16 sm:py-20 scroll-mt-32 md:scroll-mt-24">
         <div className="max-w-6xl mx-auto px-4">
           <motion.div
@@ -400,10 +401,11 @@ export function LandingPage() {
                     >
                       <div>
                         {imageSrc ? (
-                          <div className="relative h-48 w-full bg-[#061a36] overflow-hidden">
+                          <div className="relative aspect-[2/1] min-h-48 w-full bg-[#061a36] overflow-hidden">
                             <img
                               src={imageSrc}
                               alt={title}
+                              style={SERVICE_IMAGE_STYLES[cat.slug]}
                               className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
                               loading="lazy"
                             />

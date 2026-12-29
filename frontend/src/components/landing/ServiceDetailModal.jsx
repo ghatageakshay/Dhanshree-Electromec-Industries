@@ -1,14 +1,20 @@
 import { useLayoutEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
+  Building2,
+  Cog,
   Cpu,
   Factory,
+  HardHat,
   Home,
+  Landmark,
   Lock,
   MessageCircle,
+  Shield,
   ShieldCheck,
   Sparkles,
   Sun,
+  UserCheck,
   Users,
   Wrench,
   X,
@@ -29,6 +35,12 @@ export const SERVICE_ICONS = {
   Home,
   Sparkles,
   ShieldCheck,
+  HardHat,
+  Shield,
+  Landmark,
+  Cog,
+  Building2,
+  UserCheck,
 };
 
 export const SERVICE_IMAGES = {
@@ -41,6 +53,22 @@ export const SERVICE_IMAGES = {
   'house-wiring': '/services/housewiring.png',
   'house-keeping': '/services/housekeeping.png',
   'pest-control': '/services/pestcontrol.png',
+  'civil-engineering-work': '/services/civil-engineering-work.jpg',
+  'security-services': '/services/security-services.png',
+  'banking-finance': '/services/banking-finance.png',
+  'industrial-manufacturing': '/services/industrial-manufacturing.png',
+  'private-company': '/services/private-company.png',
+  'govt-private-manpower': '/services/govt-private-manpower.png',
+};
+
+// Keep faces and equipment in view in both the card and the wider detail dialog.
+export const SERVICE_IMAGE_STYLES = {
+  'civil-engineering-work': { objectPosition: '50% 40%', transform: 'scale(1.03)' },
+  'security-services': { objectPosition: '50% 22%' },
+  'banking-finance': { objectPosition: '50% 80%', transform: 'scale(1.01)' },
+  'industrial-manufacturing': { objectPosition: '50% 24%' },
+  'private-company': { objectPosition: '50% 20%', transform: 'scale(1.03)' },
+  'govt-private-manpower': { objectPosition: '50% 35%', transform: 'scale(1.01)' },
 };
 
 export function ServiceDetailModal({ service, onClose }) {
@@ -98,6 +126,7 @@ export function ServiceDetailModal({ service, onClose }) {
               <img
                 src={imageSrc}
                 alt={title}
+                style={SERVICE_IMAGE_STYLES[service.slug]}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/55 via-transparent to-transparent" />

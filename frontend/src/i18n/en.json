@@ -55,7 +55,7 @@
   },
   "services": {
     "tag": "Our Services",
-    "title": "All 9 Specialized Services",
+    "title": "All Specialized Services",
     "subtitle": "Tap any service card to view full details or send a quick WhatsApp enquiry.",
     "viewDetails": "View Details",
     "enquireWhatsapp": "Enquire on WhatsApp",
@@ -196,7 +196,7 @@
     "vacancies": "Vacancies",
     "pay": "Pay",
     "contact": "Site Contact",
-    "servicesTitle": "Explore All 9 Services",
+    "servicesTitle": "Explore All Services",
     "servicesSubtitle": "Tap any service below to view all 10 available jobs in that category.",
     "requestInfo": "Request Info (Forward to Admin)",
     "requestSent": "Forwarded to Admin ✓",
