@@ -7,6 +7,9 @@
     "logoNote": "क्लायंट लोगो जागा"
   },
   "nav": {
+    "workerAccount": "कामगार खाते",
+    "menu": "मेनू",
+    "faq": "वारंवार विचारले जाणारे प्रश्न",
     "home": "मुख्यपृष्ठ",
     "services": "सेवा",
     "packages": "प्लॅन्स",
@@ -22,6 +25,15 @@
     "adminPanel": "अॅडमिन पॅनेल"
   },
   "hero": {
+    "companyName": "धनश्री इलेक्ट्रोमेक इंडस्ट्री",
+    "headerCompany": "Dhanashree Electromech Industries",
+    "headerSubtitle": "Government Contractor",
+    "statJobs": "सक्रिय नोकऱ्या",
+    "tagline": "विश्वास, गुणवत्ता आणि नाविन्यपूर्ण सेवांची नवी ओळख",
+    "reliable": "विश्वासार्ह सेवा",
+    "expertise": "औद्योगिक कौशल्य",
+    "sectors": "विविध क्षेत्रांतील सेवा",
+    "imageAlt": "विद्युत नियंत्रण पॅनेलवरील तंत्रज्ञ, वीज वाहिन्या, सौर पॅनेल बसवणारे कामगार आणि औद्योगिक देखभाल पथक",
     "registerCta": "कामगार नोंदणी करा",
     "loginCta": "कामगार लॉगिन",
     "browseJobsCta": "उपलब्ध कामे पहा",

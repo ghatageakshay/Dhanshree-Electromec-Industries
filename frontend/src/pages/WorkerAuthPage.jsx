@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  ArrowRight,
+  BellRing,
   CheckCircle2,
   KeyRound,
   Mail,
   MapPin,
+  ShieldCheck,
   Smartphone,
   Zap,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { apiRequest } from '../lib/api';
@@ -42,6 +46,7 @@ export function WorkerAuthPage({ mode = 'login' }) {
   const { t, lang } = useLanguage();
   const { setSession } = useAuth();
   const navigate = useNavigate();
+  const prefersReduced = useReducedMotion();
 
   const [step, setStep] = useState(1);
   const [mobile, setMobile] = useState('');
@@ -317,71 +322,283 @@ export function WorkerAuthPage({ mode = 'login' }) {
   };
 
   const isSingleRegisterMode = mode === 'register';
+  const showWideCard = isSingleRegisterMode || (step === 2 && isNewUser);
+  const mobileValid = /^[6-9]\d{9}$/.test(mobile);
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-8 px-4 pb-24">
-      <div className={isSingleRegisterMode || (step === 2 && isNewUser) ? 'max-w-2xl mx-auto' : 'max-w-md mx-auto'}>
-        <Card className="p-6 sm:p-8 border border-slate-200">
-          {/* Progress Bar (shown for login 2-step flow) */}
-          {!isSingleRegisterMode && (
-            <div className="mb-6">
-              <div className="flex justify-between text-xs font-bold text-royal mb-1.5">
-                <span>Step {step} / 2</span>
-                <span>{step === 1 ? 'Mobile' : isNewUser ? 'OTP & Registration' : 'OTP Verify'}</span>
-              </div>
-              <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-poster-red transition-all duration-300"
-                  style={{ width: step === 1 ? '50%' : '100%' }}
-                />
-              </div>
-            </div>
-          )}
+    <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-gradient-to-br from-[#061a36] via-[#0b264e] to-[#061a36] py-10 sm:py-14 px-4 pb-24 flex items-center justify-center">
+      {/* Subtle futuristic grid & ambient glows */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-20"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)',
+          backgroundSize: '42px 42px',
+        }}
+      />
+      <div
+        className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#124fbe]/30 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#ffcb45]/18 blur-3xl"
+        aria-hidden="true"
+      />
 
-          <h1 className="text-2xl font-heading font-extrabold text-navy mb-2">
-            {t('auth.workerTitle')}
-          </h1>
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className={`relative z-10 w-full mx-auto ${
+          showWideCard ? 'max-w-2xl' : 'max-w-4xl'
+        }`}
+      >
+        <div
+          className={`bg-white rounded-3xl shadow-2xl border border-white/20 overflow-hidden ${
+            showWideCard ? '' : 'grid grid-cols-1 md:grid-cols-5'
+          }`}
+        >
+          {/* Branded Left Panel (Desktop Login View) */}
+          {!showWideCard && (
+            <div className="hidden md:flex md:col-span-2 flex-col justify-between p-8 bg-gradient-to-b from-[#0a244a] via-[#061a36] to-[#041226] text-white relative overflow-hidden">
+              <div
+                className="pointer-events-none absolute -bottom-16 -right-16 w-48 h-48 rounded-full bg-[#ffcb45]/15 blur-2xl"
+                aria-hidden="true"
+              />
+              <div className="relative space-y-5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ffcb45]/15 border border-[#ffcb45]/35 text-[#ffcb45] text-[11px] font-extrabold uppercase tracking-wider">
+                  <Zap className="w-3.5 h-3.5 fill-current" />
+                  <span>{t('brand.ribbon')}</span>
+                </div>
 
-          {error && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-sm font-semibold">
-              {error}
-            </div>
-          )}
+                <div>
+                  <h2 className="font-heading font-extrabold text-2xl leading-tight text-white">
+                    {t('brand.name')}
+                  </h2>
+                  <p className="mt-2 text-xs text-[#cfe0ff] leading-relaxed">
+                    {t('brand.subtitle')}
+                  </p>
+                </div>
 
-          {devOtp && (
-            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-navy text-sm font-bold flex items-center justify-between">
-              <span>{t('auth.mockHint')}</span>
-              <Badge variant="ongoing">{devOtp}</Badge>
-            </div>
-          )}
-
-          {!isSingleRegisterMode && step === 1 ? (
-            <form onSubmit={handleRequestOtp} className="space-y-4">
-              <div>
-                <label className="block text-sm font-bold text-navy mb-1.5">
-                  {t('auth.mobileLabel')}
-                </label>
-                <div className="relative">
-                  <Smartphone className="w-5 h-5 text-royal absolute left-3.5 top-3" />
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    required
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                    placeholder={t('auth.mobilePlaceholder')}
-                    className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-royal outline-none text-navy font-semibold"
-                  />
+                <div className="pt-2 space-y-3.5">
+                  {[
+                    {
+                      icon: ShieldCheck,
+                      title:
+                        lang === 'mr' ? 'सुरक्षित OTP लॉगिन' : 'Secure OTP Login',
+                      desc:
+                        lang === 'mr'
+                          ? 'पासवर्डची गरज नाही — फक्त मोबाईल नंबरने प्रवेश.'
+                          : 'No password needed — quick access via mobile OTP.',
+                    },
+                    {
+                      icon: BellRing,
+                      title:
+                        lang === 'mr' ? 'त्वरित व्हॉट्सअॅप अलर्ट' : 'Instant WhatsApp Alerts',
+                      desc:
+                        lang === 'mr'
+                          ? 'तुमच्या पसंतीच्या कामाचे अपडेट थेट व्हॉट्सअॅपवर.'
+                          : 'Matching electrical & site openings on WhatsApp.',
+                    },
+                    {
+                      icon: MapPin,
+                      title:
+                        lang === 'mr' ? 'महाराष्ट्रभर संधी' : 'Opportunities Across Maharashtra',
+                      desc:
+                        lang === 'mr'
+                          ? 'LT/HT, सोलर, DTC आणि मनुष्यबळ कामे.'
+                          : 'Verified LT/HT, Solar, DTC & Manpower jobs.',
+                    },
+                  ].map((item, i) => {
+                    const Icon = item.icon;
+                    return (
+                      <motion.div
+                        key={i}
+                        initial={prefersReduced ? false : { opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.4, delay: 0.12 + i * 0.08 }}
+                        className="flex items-start gap-3"
+                      >
+                        <div className="w-8 h-8 rounded-xl bg-[#ffcb45]/15 border border-[#ffcb45]/30 text-[#ffcb45] flex items-center justify-center shrink-0 mt-0.5">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-extrabold text-white">
+                            {item.title}
+                          </div>
+                          <div className="text-[11px] text-[#9eb8e2] leading-snug mt-0.5">
+                            {item.desc}
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               </div>
 
-              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
-                {loading ? t('common.loading') : t('auth.sendOtp')}
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-5">
+              <div className="relative pt-6 border-t border-white/10 text-[11px] text-[#9eb8e2]">
+                {lang === 'mr' ? 'कामगार नोंदणी पोर्टल • सुरक्षित प्रवेश' : 'Worker Portal • Verified Access'}
+              </div>
+            </div>
+          )}
+
+          {/* Right Interactive Form Area */}
+          <div className={`p-6 sm:p-8 ${showWideCard ? '' : 'md:col-span-3'}`}>
+            {/* Interactive Mode Switcher */}
+            <div className="flex p-1 rounded-xl bg-[#f1f5fb] border border-[#dae3ef] mb-6">
+              <Link
+                to="/login"
+                className={`flex-1 py-2 rounded-lg text-center text-xs sm:text-sm font-extrabold transition-all ${
+                  !isSingleRegisterMode
+                    ? 'bg-[#061a36] text-[#ffcb45] shadow-sm'
+                    : 'text-[#425674] hover:text-[#0c2647]'
+                }`}
+              >
+                {t('nav.login')}
+              </Link>
+              <Link
+                to="/register"
+                className={`flex-1 py-2 rounded-lg text-center text-xs sm:text-sm font-extrabold transition-all ${
+                  isSingleRegisterMode
+                    ? 'bg-[#061a36] text-[#ffcb45] shadow-sm'
+                    : 'text-[#425674] hover:text-[#0c2647]'
+                }`}
+              >
+                {t('nav.register')}
+              </Link>
+            </div>
+
+            {/* Progress Bar (shown for login 2-step flow) */}
+            {!isSingleRegisterMode && (
+              <div className="mb-5">
+                <div className="flex justify-between text-xs font-bold text-[#124fbe] mb-1.5">
+                  <span>{lang === 'mr' ? `टप्पा ${step} / 2` : `Step ${step} / 2`}</span>
+                  <span>
+                    {step === 1
+                      ? lang === 'mr'
+                        ? 'मोबाईल क्रमांक'
+                        : 'Mobile Number'
+                      : isNewUser
+                      ? lang === 'mr'
+                        ? 'OTP व नोंदणी'
+                        : 'OTP & Registration'
+                      : lang === 'mr'
+                      ? 'OTP पडताळणी'
+                      : 'OTP Verify'}
+                  </span>
+                </div>
+                <div className="h-2 w-full bg-[#edf2fa] rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-gradient-to-r from-[#124fbe] via-[#2563eb] to-[#ffcb45]"
+                    animate={{ width: step === 1 ? '50%' : '100%' }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <h1 className="text-2xl font-heading font-extrabold text-[#0c2647] mb-1">
+              {isSingleRegisterMode
+                ? t('hero.registerCta')
+                : lang === 'mr'
+                ? 'कामगार लॉगिन'
+                : 'Worker Login'}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#53647a] mb-5">
+              {isSingleRegisterMode
+                ? lang === 'mr'
+                  ? 'तुमची माहिती भरा आणि OTP द्वारे झटपट नोंदणी करा.'
+                  : 'Fill in your details and verify with OTP to register.'
+                : lang === 'mr'
+                ? 'तुमचा १० अंकी मोबाईल क्रमांक टाका आणि OTP ने लॉगिन करा.'
+                : 'Enter your 10-digit mobile number to receive a secure OTP.'}
+            </p>
+
+            {error && (
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-sm font-semibold"
+              >
+                {error}
+              </motion.div>
+            )}
+
+            {devOtp && (
+              <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-[#0c2647] text-sm font-bold flex items-center justify-between">
+                <span>{t('auth.mockHint')}</span>
+                <Badge variant="ongoing">{devOtp}</Badge>
+              </div>
+            )}
+
+            <AnimatePresence mode="wait">
+            {!isSingleRegisterMode && step === 1 ? (
+              <motion.form
+                key="login-step-1"
+                initial={prefersReduced ? false : { opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, x: 12 }}
+                transition={{ duration: 0.22 }}
+                onSubmit={handleRequestOtp}
+                className="space-y-5"
+              >
+                <div>
+                  <label className="block text-sm font-bold text-[#0c2647] mb-1.5">
+                    {t('auth.mobileLabel')}
+                  </label>
+                  <div className="relative flex items-center rounded-xl border-2 border-[#d4dfed] focus-within:border-[#124fbe] bg-[#f8fbff] focus-within:bg-white transition-all overflow-hidden">
+                    <span className="pl-3.5 pr-2.5 py-3 text-sm font-extrabold text-[#0c2647] border-r border-[#d4dfed] bg-[#edf4ff] select-none">
+                      +91
+                    </span>
+                    <Smartphone className="w-4 h-4 text-[#124fbe] ml-3 shrink-0" />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      required
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+                      placeholder={t('auth.mobilePlaceholder')}
+                      className="flex-1 pl-2.5 pr-10 py-3 bg-transparent outline-none text-[#0c2647] font-bold tracking-wide text-base"
+                    />
+                    {mobileValid && (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 absolute right-3" />
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="group w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#ffda72] via-[#ffcb45] to-[#f5b318] text-[#061a36] font-heading font-extrabold text-base shadow-lg shadow-[#ffcb45]/25 hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <span>{loading ? t('common.loading') : t('auth.sendOtp')}</span>
+                  {!loading && (
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  )}
+                </button>
+
+                <div className="pt-2 text-center text-xs sm:text-sm text-[#53647a]">
+                  {lang === 'mr' ? 'नवीन कामगार आहात का?' : 'New to Dhanashree?'}{' '}
+                  <Link
+                    to="/register"
+                    className="font-extrabold text-[#124fbe] hover:text-[#061a36] hover:underline"
+                  >
+                    {t('hero.registerCta')} →
+                  </Link>
+                </div>
+              </motion.form>
+            ) : (
+              <motion.form
+                key="login-step-2"
+                initial={prefersReduced ? false : { opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, x: -12 }}
+                transition={{ duration: 0.22 }}
+                onSubmit={handleVerifyOtp}
+                className="space-y-5"
+              >
               {!isSingleRegisterMode && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
@@ -863,10 +1080,12 @@ export function WorkerAuthPage({ mode = 'login' }) {
                     : t('auth.verifyBtn')
                   : t('auth.verifyOtp')}
               </Button>
-            </form>
+            </motion.form>
           )}
-        </Card>
-      </div>
+          </AnimatePresence>
+          </div>
+        </div>
+      </motion.div>
 
       <TermsModal
         open={termsModalOpen}

@@ -1,12 +1,15 @@
 {
   "brand": {
-    "name": "DHANASHREE ELECTROMEC INDUSTIRES",
+    "name": "DHANASHREE ELECTROMEC INDUSTRIES",
     "ribbon": "Government Contractor",
     "subtitle": "Electrical, Solar, Transformer & Manpower Services",
-    "logoAlt": "DHANASHREE ELECTROMEC INDUSTIRES Logo",
+    "logoAlt": "DHANASHREE ELECTROMEC INDUSTRIES Logo",
     "logoNote": "Client Logo Slot"
   },
   "nav": {
+    "workerAccount": "Worker Account",
+    "menu": "Menu",
+    "faq": "FAQ",
     "home": "Home",
     "services": "Services",
     "packages": "Plans",
@@ -22,6 +25,13 @@
     "adminPanel": "Admin Panel"
   },
   "hero": {
+    "headerSubtitle": "Government Contractor",
+    "statJobs": "Active Jobs",
+    "tagline": "A new standard of trust, quality and innovation",
+    "reliable": "Reliable service",
+    "expertise": "Industrial expertise",
+    "sectors": "Multi-sector services",
+    "imageAlt": "An electrician at a control panel, transmission towers, rooftop solar installers and an industrial maintenance crew",
     "registerCta": "Register as Worker",
     "loginCta": "Worker Login",
     "browseJobsCta": "Browse Open Jobs",
@@ -37,7 +47,7 @@
   "intro": {
     "tag": "About Us",
     "defaultTitle": "Trusted Government Electrical & Infrastructure Contractor",
-    "defaultBody": "DHANASHREE ELECTROMEC INDUSTIRES delivers reliable LT/HT electrical works, DTC transformer installations, solar projects, industrial wiring, and skilled manpower across Maharashtra.",
+    "defaultBody": "DHANASHREE ELECTROMEC INDUSTRIES delivers reliable LT/HT electrical works, DTC transformer installations, solar projects, industrial wiring, and skilled manpower across Maharashtra.",
     "trust1": "Govt. Registered Contractor",
     "trust2": "LT/HT & DTC Specialists",
     "trust3": "Maharashtra-Wide Coverage",
@@ -102,7 +112,7 @@
     "whatsappBtn": "WhatsApp Chat"
   },
   "footer": {
-    "rights": "DHANASHREE ELECTROMEC INDUSTIRES. All Rights Reserved.",
+    "rights": "DHANASHREE ELECTROMEC INDUSTRIES. All Rights Reserved.",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "refund": "Refund Policy"

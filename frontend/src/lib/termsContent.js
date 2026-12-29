@@ -1,5 +1,5 @@
 export const TERMS_CONTENT = {
-  company: 'DHANASHREE ELECTROMEC INDUSTIRES',
+  company: 'DHANASHREE ELECTROMEC INDUSTRIES',
   subtitleMr: 'मनुष्यबळ पुरवठा आणि जॉब नोंदणी',
   subtitleEn: 'Manpower Supply & Job Registration',
   headingMr: 'अटी व शर्ती (Terms & Conditions)',
@@ -116,8 +116,8 @@ export const TERMS_CONTENT = {
   ],
   noticeLabelMr: 'महत्त्वाची सूचना',
   noticeMr:
-    'DHANASHREE ELECTROMEC INDUSTIRES ही नोंदणी व मनुष्यबळ पुरवठा सेवा देते. नोंदणी म्हणजे नोकरीची हमी नाही.',
+    'DHANASHREE ELECTROMEC INDUSTRIES ही नोंदणी व मनुष्यबळ पुरवठा सेवा देते. नोंदणी म्हणजे नोकरीची हमी नाही.',
   noticeLabelEn: 'Important Notice',
   noticeEn:
-    'DHANASHREE ELECTROMEC INDUSTIRES provides registration and manpower supply services. Registration does not guarantee a job.',
+    'DHANASHREE ELECTROMEC INDUSTRIES provides registration and manpower supply services. Registration does not guarantee a job.',
 };

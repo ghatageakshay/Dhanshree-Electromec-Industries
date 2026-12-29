@@ -9,7 +9,7 @@ export function Footer() {
           {/* Brand & Registered Office */}
           <div className="space-y-2.5 text-center md:text-left">
             <div className="font-heading font-extrabold text-xl text-bright-yellow tracking-wide">
-              DHANASHREE ELECTROMEC INDUSTIRES
+              DHANASHREE ELECTROMEC INDUSTRIES
             </div>
             <p className="text-sm text-sky-blue/90">
               Connecting job seekers with the right employment opportunities.
@@ -50,7 +50,7 @@ export function Footer() {
         {/* Bottom Legal Bar */}
         <div className="pt-5 border-t border-white/15 flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left">
           <p className="text-xs text-sky-blue/85">
-            © 2026 DHANASHREE ELECTROMEC INDUSTIRES. All Rights Reserved.
+            © 2026 DHANASHREE ELECTROMEC INDUSTRIES. All Rights Reserved.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-semibold">

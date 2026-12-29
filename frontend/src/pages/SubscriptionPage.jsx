@@ -121,7 +121,7 @@ export function SubscriptionPage() {
           key: order.keyId,
           amount: order.amountPaise,
           currency: order.currency,
-          name: 'DHANASHREE ELECTROMEC INDUSTIRES',
+          name: 'DHANASHREE ELECTROMEC INDUSTRIES',
           description: pkg.nameEn,
           order_id: order.orderId,
           handler: async (resp) => {
@@ -171,7 +171,7 @@ export function SubscriptionPage() {
 
   const downloadReceipt = (p) => {
     const lines = [
-      'DHANASHREE ELECTROMEC INDUSTIRES (Government Contractor)',
+      'DHANASHREE ELECTROMEC INDUSTRIES (Government Contractor)',
       '------------------------------------------------------',
       `Receipt No : ${p.receiptNumber || p._id}`,
       `Date       : ${new Date(p.createdAt).toLocaleString()}`,

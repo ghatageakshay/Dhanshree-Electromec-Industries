@@ -44,6 +44,7 @@ import { apiRequest } from '../lib/api';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { LanguageToggle } from '../components/ui/LanguageToggle';
 import { EmptyState, SkeletonLoader } from '../components/ui/Feedback';
 
 const EMPTY_JOB_FORM = {
@@ -431,20 +432,20 @@ export function AdminDashboardPage() {
     : [];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-100/70 flex flex-col md:flex-row">
-      {/* Left Sidebar (matching reference layout) */}
-      <aside className="md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col justify-between shrink-0">
+    <div className="min-h-screen bg-slate-100/70 flex flex-col md:flex-row">
+      {/* Left Sidebar (Fixed on Desktop, Hero Navy & Gold Theme) */}
+      <aside className="md:fixed md:inset-y-0 md:left-0 md:w-64 md:h-screen md:overflow-y-auto z-30 bg-gradient-to-b from-[#061a36] via-[#092145] to-[#061a36] text-white border-b md:border-b-0 md:border-r border-white/10 flex flex-col justify-between shrink-0 shadow-xl">
         <div className="p-4">
           {/* Sidebar Brand Header */}
-          <div className="flex items-center gap-3 pb-4 mb-4 border-b border-slate-100">
-            <div className="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5 text-bright-yellow" />
+          <div className="flex items-center gap-3 pb-4 mb-4 border-b border-white/10">
+            <div className="w-10 h-10 rounded-xl bg-[#ffcb45] text-[#061a36] flex items-center justify-center shrink-0 shadow-md">
+              <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-heading font-extrabold text-sm text-navy leading-tight">
+              <div className="font-heading font-extrabold text-sm text-white leading-tight">
                 Dhanashree Admin
               </div>
-              <div className="text-[11px] text-slate-400 font-medium">
+              <div className="text-[11px] text-[#9eb8e2] font-medium">
                 Management Dashboard
               </div>
             </div>
@@ -460,16 +461,20 @@ export function AdminDashboardPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                     active
-                      ? 'bg-navy text-white'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-[#ffcb45] text-[#061a36] shadow-sm'
+                      : 'bg-white/10 text-[#dce8ff] hover:bg-white/15'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
                   {item.badge > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-red-500 text-white">
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        active ? 'bg-[#061a36] text-[#ffcb45]' : 'bg-[#ffcb45] text-[#061a36]'
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}
@@ -482,10 +487,10 @@ export function AdminDashboardPage() {
           <div className="hidden md:block space-y-5">
             {navGroups.map((group) => (
               <div key={group.label}>
-                <div className="px-3 mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <div className="px-3 mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8fb1e3]">
                   {group.label}
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = tab === item.id;
@@ -494,22 +499,22 @@ export function AdminDashboardPage() {
                         key={item.id}
                         type="button"
                         onClick={() => setTab(item.id)}
-                        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                           active
-                            ? 'bg-slate-100 text-navy font-bold border border-slate-200/80'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-navy'
+                            ? 'bg-[#124fbe] text-white font-bold border border-[#ffcb45]/50 shadow-md shadow-black/25'
+                            : 'text-[#d8e6ff] hover:bg-white/10 hover:text-white border border-transparent'
                         }`}
                       >
                         <span className="flex items-center gap-2.5 truncate">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              active ? 'text-royal' : 'text-slate-400'
+                              active ? 'text-[#ffcb45]' : 'text-[#8fb1e3]'
                             }`}
                           />
                           <span className="truncate">{item.label}</span>
                         </span>
                         {item.badge > 0 && (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-navy">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#ffcb45] text-[#061a36]">
                             {item.badge}
                           </span>
                         )}
@@ -523,16 +528,16 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Bottom Admin Profile Card */}
-        <div className="hidden md:flex items-center justify-between gap-2 p-4 border-t border-slate-100 bg-slate-50/60">
+        <div className="hidden md:flex items-center justify-between gap-2 p-4 border-t border-white/10 bg-[#041226]/70">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-navy text-white flex items-center justify-center text-xs font-extrabold shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#ffcb45] text-[#061a36] flex items-center justify-center text-xs font-extrabold shrink-0 shadow-sm">
               A
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-navy truncate">
+              <div className="text-xs font-bold text-white truncate">
                 {user?.email || 'Admin'}
               </div>
-              <div className="text-[11px] text-slate-400">Super Administrator</div>
+              <div className="text-[11px] text-[#9eb8e2]">Super Administrator</div>
             </div>
           </div>
           <button
@@ -542,7 +547,7 @@ export function AdminDashboardPage() {
               await logout();
             }}
             title={t('nav.logout')}
-            className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-[#9eb8e2] hover:text-red-300 hover:bg-red-500/20 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -550,9 +555,9 @@ export function AdminDashboardPage() {
       </aside>
 
       {/* Main Workspace */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 md:pl-64">
         {/* Top Workspace Header */}
-        <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-navy">
               {tabTitles[tab] || t('admin.dashboard')}
@@ -562,20 +567,8 @@ export function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={jobSearch}
-                onChange={(e) => {
-                  setJobSearch(e.target.value);
-                  setJobPage(1);
-                }}
-                placeholder="Search jobs..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm outline-none focus:bg-white focus:border-royal"
-              />
-            </div>
+          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+            <LanguageToggle variant="light" />
 
             <AdminNotificationBell
               notifications={dash?.notifications || []}
@@ -586,9 +579,21 @@ export function AdminDashboardPage() {
               type="button"
               onClick={() => setTab('content')}
               aria-label="Settings"
-              className="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer shrink-0"
             >
               <Settings className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                navigate('/', { replace: true });
+                await logout();
+              }}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#061a36] hover:bg-red-600 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>{t('nav.logout')}</span>
             </button>
           </div>
         </div>

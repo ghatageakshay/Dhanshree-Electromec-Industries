@@ -41,7 +41,7 @@ export function PrivacyPolicyPage() {
         </>
       ) : (
         <>
-          <p>DHANASHREE ELECTROMEC INDUSTIRES respects your privacy and handles personal data in accordance with India&apos;s Digital Personal Data Protection (DPDP) principles.</p>
+          <p>DHANASHREE ELECTROMEC INDUSTRIES respects your privacy and handles personal data in accordance with India&apos;s Digital Personal Data Protection (DPDP) principles.</p>
           <p>We collect only the minimum information required for worker registration, subscription access, and job matching (name, mobile number, preferred locations, and work categories).</p>
           <p>WhatsApp job alerts are strictly opt-in. You may withdraw consent anytime by replying STOP on WhatsApp or updating your profile, and you may request account deletion.</p>
         </>

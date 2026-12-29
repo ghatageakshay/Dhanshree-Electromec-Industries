@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
-export function CountUpStat({ target, label, suffix = '', icon: Icon, iconColor = 'text-bright-yellow' }) {
+export function CountUpStat({ target, label, icon: Icon }) {
   const prefersReduced = useReducedMotion();
   const [value, setValue] = useState(prefersReduced ? target : 0);
 
   useEffect(() => {
+    if (target == null) return;
     if (prefersReduced) {
       setValue(target);
       return;
@@ -22,15 +23,12 @@ export function CountUpStat({ target, label, suffix = '', icon: Icon, iconColor 
   }, [target, prefersReduced]);
 
   return (
-    <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3 sm:px-5 py-3.5 text-center shadow-lg">
-      <div className="flex items-center justify-center gap-2">
-        {Icon && <Icon className={`w-5 h-5 ${iconColor}`} />}
-        <span className="text-2xl sm:text-3xl font-heading font-extrabold text-white">
-          {value}
-          {suffix}
-        </span>
+    <div className="hero-stat">
+      <Icon aria-hidden="true" />
+      <div>
+        <strong>{target == null ? '—' : (value ?? 0)}</strong>
+        <div>{label}</div>
       </div>
-      <div className="text-xs sm:text-sm font-semibold text-slate-200 mt-1">{label}</div>
     </div>
   );
 }

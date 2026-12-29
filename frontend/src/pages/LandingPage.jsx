@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   CreditCard,
+  Factory,
   Layers,
   Lock,
   LogIn,
@@ -15,8 +16,10 @@ import {
   MessageCircle,
   Phone,
   PhoneCall,
+  Plus,
   ShieldCheck,
   UserPlus,
+  Users,
   Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -26,19 +29,26 @@ import {
   SERVICE_IMAGES,
   ServiceDetailModal,
 } from '../components/landing/ServiceDetailModal';
-import { BrandLogo } from '../components/layout/Navbar';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { SkeletonLoader } from '../components/ui/Feedback';
-import { Ribbon } from '../components/ui/Ribbon';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
+import './LandingHero.css';
 import { apiRequest } from '../lib/api';
 
 const CONTACTS = [
   { name: 'दत्ता बरेवाड', phone: '7620260516' },
   { name: 'प्रदिपकुमार मानखेडकर', phone: '7875393780' },
+];
+
+// Positions follow the equipment in the 704 × 728 banner crop.
+const HERO_SERVICES = [
+  { slug: 'lt-ht-works', x: '79%', y: '20%' },
+  { slug: 'solar', x: '85%', y: '59%' },
+  { slug: 'maintenance-services', x: '39%', y: '43%' },
+  { slug: 'manpower-supply', x: '44%', y: '81%' },
 ];
 
 const SERVICE_THEMES = {
@@ -115,21 +125,34 @@ export function LandingPage() {
   const { user, subscription } = useAuth();
   const prefersReduced = useReducedMotion();
 
+  const [activeJobs, setActiveJobs] = useState(null);
+  const [serviceCount, setServiceCount] = useState(null);
   const [categories, setCategories] = useState([]);
   const [packages, setPackages] = useState([]);
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedService, setSelectedService] = useState(null);
+  const companyName = t(lang === 'mr' ? 'hero.companyName' : 'brand.name');
+  const [brand, ...industry] = companyName.split(' ');
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
     let active = true;
+    apiRequest('/public/active-jobs/count')
+      .then(({ count }) => {
+        if (active && Number.isInteger(count)) setActiveJobs(count);
+      })
+      .catch(() => {
+        if (active) setActiveJobs(null);
+      });
+
     Promise.all([
-      apiRequest('/public/categories').catch(() => ({ categories: [] })),
+      apiRequest('/public/categories').catch(() => ({ categories: null })),
       apiRequest('/public/packages').catch(() => ({ packages: [] })),
       apiRequest('/public/content').catch(() => ({ content: null })),
     ]).then(([catRes, pkgRes, contentRes]) => {
       if (!active) return;
+      setServiceCount(catRes.categories?.length ?? Object.keys(SERVICE_THEMES).length);
       setCategories(catRes.categories || []);
       setPackages(pkgRes.packages || []);
       setContent(contentRes.content || null);
@@ -170,197 +193,147 @@ export function LandingPage() {
       : cleanText(content?.introBodyEn) || t('intro.defaultBody');
 
   return (
-    <div>
+    <div className="landing-body">
       {/* 1. HERO SECTION */}
-      <section className="relative bg-gradient-to-br from-[#0F2942] via-[#133252] to-[#1E293B] text-white pt-10 pb-16 sm:pt-14 sm:pb-20 overflow-hidden">
-        {/* Subtle Animated Circuit / Grid Background */}
-        <div
-          className="absolute inset-0 opacity-15 pointer-events-none"
-          aria-hidden="true"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 1px 1px, rgba(245, 158, 11, 0.45) 1px, transparent 0)',
-            backgroundSize: '28px 28px',
-          }}
-        />
-        <div
-          className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-bright-yellow/15 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-blue-500/20 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
+      <section lang={lang} className="landing-hero">
+        <div className="hero-layout">
+          <div className="hero-copy">
+            <p className="hero-identity">
+              <Zap aria-hidden="true" />
+              {t('brand.ribbon')}
+            </p>
+            <h1 key={lang}>
+              <span className="hero-brand">{brand}</span>{' '}
+              <span>{industry.join(' ')}</span>
+            </h1>
+            <p className="hero-tagline">{t('hero.tagline')}</p>
 
-        <div className="relative max-w-5xl mx-auto px-4 text-center">
+            <ul className="hero-trust">
+              {[
+                [ShieldCheck, 'hero.reliable'],
+                [Factory, 'hero.expertise'],
+                [Users, 'hero.sectors'],
+              ].map(([Icon, key]) => (
+                <li key={key}>
+                  <Icon aria-hidden="true" />
+                  {t(key)}
+                </li>
+              ))}
+            </ul>
+
+            <div className="hero-actions">
+              <Link
+                to={!user ? '/register' : user.role === 'admin' ? '/admin' : '/jobs'}
+                className="hero-register"
+              >
+                {!user ? t('hero.registerCta') : user.role === 'admin' ? t('nav.adminPanel') : t('hero.browseJobsCta')}
+                <ArrowRight className="hero-arrow" size={19} aria-hidden="true" />
+              </Link>
+              {(!user || user.role === 'worker') && (
+                <Link
+                  to={user ? '/subscription' : '/login'}
+                  className="hero-login"
+                >
+                  {user ? <CreditCard size={19} aria-hidden="true" /> : <LogIn size={19} aria-hidden="true" />}
+                  {user ? t('hero.viewPlansCta') : t('hero.loginCta')}
+                </Link>
+              )}
+            </div>
+          </div>
+
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="flex flex-col items-center gap-3.5"
+            className="hero-visual"
+            initial={prefersReduced ? false : { opacity: 0.35, scale: 1.06, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           >
-            <BrandLogo className="w-20 h-20 sm:w-24 sm:h-24 shadow-xl" />
-            <Ribbon>{t('brand.ribbon')}</Ribbon>
+            <img
+              className="hero-collage"
+              src="/images/hero/multiservice-hero.webp"
+              width="704"
+              height="728"
+              fetchPriority="high"
+              alt={t('hero.imageAlt')}
+            />
+            {HERO_SERVICES.map(({ slug, x, y }) => {
+              const service = categories.find((item) => item.slug === slug);
+              if (!service) return null;
+              return (
+                <button
+                  key={slug}
+                  type="button"
+                  className="hero-point"
+                  data-service={slug}
+                  style={{ left: x, top: y }}
+                  aria-haspopup="dialog"
+                  onClick={() => setSelectedService(service)}
+                >
+                  <Plus aria-hidden="true" />
+                  <span>{lang === 'mr' ? service.nameMr : service.nameEn}</span>
+                </button>
+              );
+            })}
           </motion.div>
 
-          <motion.h1
-            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
-            className="mt-5 text-3xl sm:text-5xl md:text-6xl font-heading font-extrabold text-white tracking-tight"
-          >
-            {t('brand.name')}
-          </motion.h1>
-
-          <div className="flex items-center justify-center gap-2.5 my-3">
-            <span className="h-0.5 w-14 sm:w-24 rounded-full bg-bright-yellow/70" />
-            <Zap className="w-5 h-5 text-bright-yellow fill-bright-yellow" />
-            <span className="h-0.5 w-14 sm:w-24 rounded-full bg-bright-yellow/70" />
-          </div>
-
-          <p className="text-base sm:text-xl font-medium text-slate-200 max-w-2xl mx-auto">
-            {t('brand.subtitle')}
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-amber-300">
-              {t('hero.badge1')}
-            </span>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-sky-200">
-              {t('hero.badge2')}
-            </span>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-emerald-300">
-              {t('hero.badge3')}
-            </span>
-          </div>
-
-          {/* Auth-Aware Primary CTAs */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            {!user ? (
-              <>
-                <Link to="/register" className="w-full sm:w-auto">
-                  <Button variant="primary" size="lg" className="w-full sm:w-auto">
-                    <UserPlus className="w-5 h-5" />
-                    {t('hero.registerCta')}
-                  </Button>
-                </Link>
-                <Link to="/login" className="w-full sm:w-auto">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="w-full sm:w-auto bg-white/10 text-white border-white/25 hover:bg-white/20"
-                  >
-                    <LogIn className="w-5 h-5" />
-                    {t('hero.loginCta')}
-                  </Button>
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  to={user.role === 'admin' ? '/admin' : '/jobs'}
-                  className="w-full sm:w-auto"
-                >
-                  <Button variant="primary" size="lg" className="w-full sm:w-auto">
-                    <Briefcase className="w-5 h-5" />
-                    {user.role === 'admin' ? t('nav.adminPanel') : t('hero.browseJobsCta')}
-                  </Button>
-                </Link>
-                {user.role === 'worker' && (
-                  <Link to="/subscription" className="w-full sm:w-auto">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="w-full sm:w-auto bg-white/10 text-white border-white/25 hover:bg-white/20"
-                    >
-                      <CreditCard className="w-5 h-5 text-bright-yellow" />
-                      {t('hero.viewPlansCta')}
-                    </Button>
-                  </Link>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Glassmorphic Stats Row */}
-          <div className="mt-10 grid grid-cols-3 gap-2.5 sm:gap-4 max-w-2xl mx-auto">
-            <a
-              href="#services"
-              className="block rounded-2xl transition-transform hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-bright-yellow"
-            >
-              <CountUpStat
-                target={categories.length || 9}
-                label={t('hero.statServices')}
-                icon={Zap}
-                iconColor="text-bright-yellow"
-              />
+          <div className="hero-stats">
+            <a href="#services">
+              <CountUpStat target={serviceCount} label={t('hero.statServices')} icon={Layers} />
             </a>
-            <a
-              href="#packages"
-              className="block rounded-2xl transition-transform hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-bright-yellow"
-            >
-              <CountUpStat
-                target={packages.length || 3}
-                label={t('hero.statPlans')}
-                icon={Layers}
-                iconColor="text-emerald-400"
-              />
-            </a>
-            <a
-              href="#contact"
-              className="block rounded-2xl transition-transform hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-bright-yellow"
-            >
-              <CountUpStat
-                target={CONTACTS.length}
-                label={t('hero.statContacts')}
-                icon={PhoneCall}
-                iconColor="text-orange-400"
-              />
+            <CountUpStat target={activeJobs} label={t('hero.statJobs')} icon={Briefcase} />
+            <a href="#contact">
+              <CountUpStat target={CONTACTS.length} label={t('hero.statContacts')} icon={PhoneCall} />
             </a>
           </div>
         </div>
       </section>
 
       {/* 2. ABOUT US & TRUST CREDENTIALS */}
-      <section className="bg-white py-12 border-b border-slate-100">
-        <div className="max-w-5xl mx-auto px-4 space-y-6">
+      <section id="about" className="bg-white py-16 border-b border-[#dae3ef] scroll-mt-32 md:scroll-mt-24">
+        <div className="max-w-6xl mx-auto px-4 space-y-8">
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="text-center max-w-3xl mx-auto"
           >
-            <Badge variant="new">{t('intro.tag')}</Badge>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-heading font-extrabold text-navy">
+            <span className="lp-kicker">
+              <Zap className="w-3.5 h-3.5 fill-current" />
+              {t('intro.tag')}
+            </span>
+            <h2 className="mt-4 text-2xl sm:text-4xl font-heading font-extrabold text-[#0c2647] tracking-tight">
               {introTitle}
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-[#425674] leading-relaxed">
               {introBody}
             </p>
           </motion.div>
 
           {/* Trust & Credentials Strip */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 pt-2">
             {[
-              { icon: Award, label: t('intro.trust1'), color: 'text-amber-600 bg-amber-50' },
-              { icon: Zap, label: t('intro.trust2'), color: 'text-blue-600 bg-blue-50' },
-              { icon: MapPin, label: t('intro.trust3'), color: 'text-orange-600 bg-orange-50' },
-              { icon: ShieldCheck, label: t('intro.trust4'), color: 'text-emerald-600 bg-emerald-50' },
+              { icon: Award, label: t('intro.trust1') },
+              { icon: Zap, label: t('intro.trust2') },
+              { icon: MapPin, label: t('intro.trust3') },
+              { icon: ShieldCheck, label: t('intro.trust4') },
             ].map((item, i) => {
               const Icon = item.icon;
               return (
-                <div
+                <motion.div
                   key={i}
-                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80"
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                  className="group flex items-center gap-3 p-4 rounded-2xl bg-[#f4f8ff] border border-[#dae3ef] hover:border-[#124fbe]/50 hover:bg-white hover:shadow-lg hover:shadow-[#061a36]/8 transition-all duration-300"
                 >
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                  <div className="w-10 h-10 rounded-xl bg-[#061a36] text-[#ffcb45] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-sm">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-navy leading-snug">
+                  <span className="text-xs sm:text-sm font-bold text-[#0c2647] leading-snug">
                     {item.label}
                   </span>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -368,33 +341,38 @@ export function LandingPage() {
       </section>
 
       {/* 3. ALL 9 SERVICES */}
-      <section id="services" className="bg-slate-50 py-14 scroll-mt-16">
+      <section id="services" className="lp-light-tech py-16 sm:py-20 scroll-mt-32 md:scroll-mt-24">
         <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-10">
-            <Badge variant="ongoing">{t('services.tag')}</Badge>
-            <h2 className="mt-2 text-2xl sm:text-4xl font-heading font-extrabold text-navy">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="text-center mb-12"
+          >
+            <span className="lp-kicker">
+              <Layers className="w-3.5 h-3.5" />
+              {t('services.tag')}
+            </span>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-[#0c2647] tracking-tight">
               {t('services.title')}
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-slate-600">
+            <p className="mt-2.5 text-sm sm:text-base text-[#425674] max-w-2xl mx-auto">
               {t('services.subtitle')}
             </p>
-          </div>
+          </motion.div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, i) => (
-                <SkeletonLoader key={i} className="h-48" />
+                <SkeletonLoader key={i} className="h-64" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {categories.map((cat, idx) => {
                 const Icon = SERVICE_ICONS[cat.icon] || Zap;
                 const imageSrc = SERVICE_IMAGES[cat.slug];
-                const theme = SERVICE_THEMES[cat.slug] || {
-                  badge: 'bg-royal text-white',
-                  borderTop: 'border-t-4 border-t-royal',
-                };
                 const title = lang === 'mr' ? cat.nameMr : cat.nameEn;
                 const waText = encodeURIComponent(
                   `नमस्कार, मला "${title}" या सेवेबाबत माहिती हवी आहे.`
@@ -403,56 +381,56 @@ export function LandingPage() {
                 return (
                   <motion.div
                     key={cat._id}
-                    initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                    initial={prefersReduced ? false : { opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.15 }}
-                    transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.25) }}
+                    viewport={{ once: true, amount: 0.12 }}
+                    transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.3), ease: [0.22, 1, 0.36, 1] }}
                   >
-                    <Card
-                      interactive
+                    <div
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setSelectedService(cat)}
-                      className={`group overflow-hidden h-full flex flex-col justify-between border border-slate-200 hover:shadow-lg transition-shadow ${theme.borderTop}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedService(cat);
+                        }
+                      }}
+                      className="lp-service-card group overflow-hidden h-full flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#124fbe]"
                     >
                       <div>
                         {imageSrc ? (
-                          <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
+                          <div className="relative h-48 w-full bg-[#061a36] overflow-hidden">
                             <img
                               src={imageSrc}
                               alt={title}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
                               loading="lazy"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-navy/40 via-transparent to-transparent" />
-                            <div
-                              className={`absolute bottom-3 left-4 w-10 h-10 rounded-xl ${theme.badge} flex items-center justify-center shadow-md border-2 border-white`}
-                            >
-                              <Icon className="w-5 h-5" />
-                            </div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/45 via-transparent to-transparent opacity-70 group-hover:opacity-40 transition-opacity duration-300" />
                           </div>
                         ) : (
                           <div className="px-5 pt-5">
-                            <div
-                              className={`w-12 h-12 rounded-2xl ${theme.badge} flex items-center justify-center shadow-sm mb-2`}
-                            >
+                            <div className="w-12 h-12 rounded-2xl bg-[#061a36] text-[#ffcb45] flex items-center justify-center shadow-sm mb-2">
                               <Icon className="w-6 h-6" />
                             </div>
                           </div>
                         )}
 
                         <div className="px-5 pt-4">
-                          <h3 className="text-lg font-heading font-extrabold text-navy">
+                          <h3 className="text-lg font-heading font-extrabold text-[#0c2647] group-hover:text-[#124fbe] transition-colors">
                             {title}
                           </h3>
-                          <p className="mt-1.5 text-sm text-slate-600 line-clamp-2">
+                          <p className="mt-1.5 text-sm text-[#425674] line-clamp-2 leading-relaxed">
                             {lang === 'mr' ? cat.descriptionMr : cat.descriptionEn}
                           </p>
                         </div>
                       </div>
 
-                      <div className="mx-5 mb-5 mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-poster-red">
+                      <div className="mx-5 mb-5 mt-5 pt-3.5 border-t border-[#e6eef8] flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#124fbe] group-hover:text-[#061a36] transition-colors">
                           <span>{t('services.viewDetails')}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform duration-200" />
                         </span>
 
                         {subscription && (
@@ -469,7 +447,7 @@ export function LandingPage() {
                           </a>
                         )}
                       </div>
-                    </Card>
+                    </div>
                   </motion.div>
                 );
               })}
@@ -479,44 +457,57 @@ export function LandingPage() {
       </section>
 
       {/* 4. HOW IT WORKS — CONNECTED TIMELINE STEPPER */}
-      <section className="bg-white py-14 border-y border-slate-100">
+      <section className="bg-white py-16 sm:py-20 border-y border-[#dae3ef]">
         <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-10">
-            <Badge variant="new">{t('howItWorks.tag')}</Badge>
-            <h2 className="mt-2 text-2xl sm:text-4xl font-heading font-extrabold text-navy">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="text-center mb-12"
+          >
+            <span className="lp-kicker">{t('howItWorks.tag')}</span>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-[#0c2647] tracking-tight">
               {t('howItWorks.title')}
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-slate-600">
+            <p className="mt-2.5 text-sm sm:text-base text-[#425674] max-w-2xl mx-auto">
               {t('howItWorks.subtitle')}
             </p>
-          </div>
+          </motion.div>
 
           <div className="relative grid grid-cols-1 md:grid-cols-4 gap-6">
-            {/* Horizontal connector line on desktop */}
+            {/* Animated energy connector line on desktop */}
             <div
-              className="hidden md:block absolute top-7 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-500"
+              className="lp-energy-line hidden md:block"
               aria-hidden="true"
             />
-            {howSteps.map((step) => {
+            {howSteps.map((step, i) => {
               const Icon = step.icon;
               return (
-                <div
+                <motion.div
                   key={step.num}
-                  className="relative flex md:flex-col items-start md:items-center gap-4 md:text-center bg-slate-50 md:bg-transparent p-4 md:p-0 rounded-2xl border md:border-0 border-slate-200"
+                  initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.42, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative flex md:flex-col items-start md:items-center gap-4 md:text-center bg-[#f4f8ff] md:bg-transparent p-4 md:p-0 rounded-2xl border md:border-0 border-[#dae3ef]"
                 >
-                  <div className="relative z-10 w-14 h-14 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white flex items-center justify-center shadow-md shrink-0 border-4 border-white">
+                  <div
+                    className="lp-step-node relative z-10 w-16 h-16 rounded-full bg-gradient-to-br from-[#0c2d5c] to-[#061a36] text-[#ffcb45] flex items-center justify-center shrink-0 border-4 border-white ring-2 ring-[#ffcb45]/60"
+                    style={{ animationDelay: `${i * 0.55}s` }}
+                  >
                     <Icon className="w-6 h-6" />
-                    <span className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-navy text-bright-yellow text-xs font-extrabold flex items-center justify-center border-2 border-white">
+                    <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#ffcb45] text-[#061a36] text-xs font-extrabold flex items-center justify-center border-2 border-white shadow-sm">
                       {step.num}
                     </span>
                   </div>
                   <div>
-                    <h3 className="font-heading font-extrabold text-lg text-navy">
+                    <h3 className="font-heading font-extrabold text-lg text-[#0c2647]">
                       {step.title}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">{step.desc}</p>
+                    <p className="mt-1 text-sm text-[#425674] leading-relaxed">{step.desc}</p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -524,123 +515,169 @@ export function LandingPage() {
       </section>
 
       {/* 5. RECENT JOB OPENINGS PREVIEW */}
-      <section className="bg-navy text-white py-14">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-bright-yellow text-navy">
+      <section className="lp-dark-grid text-white py-16 sm:py-20">
+        <div
+          className="lp-ambient-orb pointer-events-none absolute -top-24 right-10 w-72 h-72 rounded-full bg-[#124fbe]/25 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative max-w-6xl mx-auto px-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45 }}
+            >
+              <span className="lp-kicker lp-kicker-dark">
+                <Zap className="w-3.5 h-3.5 fill-current" />
                 {t('jobPreview.tag')}
               </span>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-heading font-extrabold text-white">
+              <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-white tracking-tight">
                 {t('jobPreview.title')}
               </h2>
-              <p className="mt-1 text-sm text-slate-300">
+              <p className="mt-1.5 text-sm sm:text-base text-[#cfe0ff]">
                 {t('jobPreview.subtitle')}
               </p>
-            </div>
+            </motion.div>
             <Link to={user ? '/jobs' : '/register'}>
-              <Button variant="yellow" size="sm">
+              <button
+                type="button"
+                className="lp-cta-gold px-5 py-2.5 rounded-xl font-heading font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer"
+              >
                 {t('jobPreview.viewAll')}
                 <ArrowRight className="w-4 h-4" />
-              </Button>
+              </button>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {SAMPLE_JOB_PREVIEWS.map((job) => (
-              <div
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {SAMPLE_JOB_PREVIEWS.map((job, i) => (
+              <motion.div
                 key={job.id}
-                className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-5 flex flex-col justify-between"
+                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.42, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="lp-glass-card p-5 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-bright-yellow text-navy uppercase">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#ffcb45] text-[#061a36] uppercase">
                       {job.status === 'new'
                         ? t('jobs.statusNew')
                         : job.status === 'ongoing'
                         ? t('jobs.statusOngoing')
                         : t('jobs.statusClosed')}
                     </span>
-                    <span className="text-xs font-semibold text-amber-300">
+                    <span className="text-xs font-semibold text-[#ffdf78]">
                       {lang === 'mr' ? job.categoryMr : job.categoryEn}
                     </span>
                   </div>
                   <h3 className="font-heading font-bold text-lg text-white">
                     {lang === 'mr' ? job.titleMr : job.titleEn}
                   </h3>
-                  <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-300">
-                    <MapPin className="w-3.5 h-3.5 text-bright-yellow" />
+                  <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#cfe0ff]">
+                    <MapPin className="w-3.5 h-3.5 text-[#ffcb45]" />
                     <span>{job.district}</span>
                   </div>
-                  <div className="mt-3 text-xs font-mono text-slate-300 bg-black/20 px-3 py-1.5 rounded-lg inline-block">
+                  <div className="mt-3 text-xs font-mono text-[#e0ecff] bg-[#041126]/60 border border-white/10 px-3 py-1.5 rounded-lg inline-block">
                     {t('jobPreview.contactMasked')}
                   </div>
                 </div>
 
                 <Link
                   to={user ? '/subscription' : '/register'}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-bright-yellow transition-colors"
+                  className="mt-5 inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-white/10 hover:bg-[#ffcb45] text-[#ffcb45] hover:text-[#061a36] border border-[#ffcb45]/30 text-xs font-extrabold transition-all duration-200"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   {t('jobPreview.subscribeUnlock')}
                 </Link>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
       {/* 6. SUBSCRIPTION PACKAGES */}
-      <section id="packages" className="bg-slate-50 py-16 scroll-mt-16">
+      <section id="packages" className="lp-light-tech py-16 sm:py-20 scroll-mt-32 md:scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-10">
-            <Badge variant="recommended">{t('packages.tag')}</Badge>
-            <h2 className="mt-2 text-2xl sm:text-4xl font-heading font-extrabold text-navy">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45 }}
+            className="text-center mb-12"
+          >
+            <span className="lp-kicker">{t('packages.tag')}</span>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-[#0c2647] tracking-tight">
               {t('packages.title')}
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-slate-600">
+            <p className="mt-2.5 text-sm sm:text-base text-[#425674] max-w-xl mx-auto">
               {t('packages.subtitle')}
             </p>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-            {packages.map((pkg) => {
+            {packages.map((pkg, i) => {
               const features = lang === 'mr' ? pkg.featuresMr : pkg.featuresEn;
               const isPop = Boolean(pkg.isRecommended);
               return (
-                <Card
+                <motion.div
                   key={pkg._id}
-                  interactive
-                  className={`p-6 flex flex-col justify-between relative transition-all ${
+                  initial={prefersReduced ? false : { opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  className={`rounded-2xl p-6 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1.5 ${
                     isPop
-                      ? 'md:scale-105 z-10 border-4 border-bright-yellow shadow-2xl shadow-amber-500/20 bg-white py-8'
-                      : 'border border-slate-200 bg-white'
+                      ? 'lp-plan-featured md:scale-105 z-10 py-8'
+                      : 'bg-white border border-[#dae3ef] shadow-md hover:shadow-xl hover:border-[#124fbe]/45'
                   }`}
                 >
                   <div>
                     {isPop && (
                       <div className="mb-3">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white shadow-sm">
+                        <span className="lp-gold-shimmer inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold text-[#061a36] shadow-sm">
                           {t('packages.recommended')}
                         </span>
                       </div>
                     )}
-                    <h3 className="text-xl font-heading font-extrabold text-navy">
+                    <h3
+                      className={`text-xl font-heading font-extrabold ${
+                        isPop ? 'text-white' : 'text-[#0c2647]'
+                      }`}
+                    >
                       {lang === 'mr' ? pkg.nameMr : pkg.nameEn}
                     </h3>
                     <div className="mt-3 flex items-baseline gap-1.5">
-                      <span className="text-3xl sm:text-4xl font-heading font-extrabold text-navy">
+                      <span
+                        className={`text-3xl sm:text-4xl font-heading font-extrabold ${
+                          isPop ? 'text-[#ffcb45]' : 'text-[#0c2647]'
+                        }`}
+                      >
                         ₹{pkg.priceInr}
                       </span>
-                      <span className="text-xs font-bold text-slate-500">
+                      <span
+                        className={`text-xs font-bold ${
+                          isPop ? 'text-[#cfe0ff]' : 'text-[#53647a]'
+                        }`}
+                      >
                         / {pkg.durationDays} {t('packages.days')}
                       </span>
                     </div>
 
-                    <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
+                    <ul
+                      className={`mt-5 space-y-2.5 text-sm ${
+                        isPop ? 'text-[#e0ecff]' : 'text-[#334b69]'
+                      }`}
+                    >
                       {(features || []).map((f, idx) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-emerald shrink-0 mt-0.5" />
+                          <CheckCircle2
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${
+                              isPop ? 'text-[#ffcb45]' : 'text-[#124fbe]'
+                            }`}
+                          />
                           <span>{f}</span>
                         </li>
                       ))}
@@ -648,15 +685,23 @@ export function LandingPage() {
                   </div>
 
                   <Link to={user ? '/subscription' : '/register'} className="mt-6 block">
-                    <Button
-                      variant={isPop ? 'primary' : 'secondary'}
-                      size="md"
-                      className="w-full"
-                    >
-                      {user ? t('packages.activateCta') : t('packages.cta')}
-                    </Button>
+                    {isPop ? (
+                      <button
+                        type="button"
+                        className="lp-cta-gold w-full py-3 px-4 rounded-xl font-heading font-extrabold text-sm cursor-pointer"
+                      >
+                        {user ? t('packages.activateCta') : t('packages.cta')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="w-full py-3 px-4 rounded-xl bg-[#061a36] hover:bg-[#124fbe] text-white font-heading font-bold text-sm transition-colors duration-200 cursor-pointer"
+                      >
+                        {user ? t('packages.activateCta') : t('packages.cta')}
+                      </button>
+                    )}
                   </Link>
-                </Card>
+                </motion.div>
               );
             })}
           </div>
@@ -664,14 +709,20 @@ export function LandingPage() {
       </section>
 
       {/* 7. FAQ ACCORDION */}
-      <section className="bg-white py-14 border-t border-slate-100">
+      <section id="faq" className="bg-white py-16 border-t border-[#dae3ef] scroll-mt-32 md:scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4">
-          <div className="text-center mb-8">
-            <Badge variant="info">{t('faq.tag')}</Badge>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-heading font-extrabold text-navy">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45 }}
+            className="text-center mb-10"
+          >
+            <span className="lp-kicker">{t('faq.tag')}</span>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-[#0c2647] tracking-tight">
               {t('faq.title')}
             </h2>
-          </div>
+          </motion.div>
 
           <div className="space-y-3">
             {faqs.map((item, idx) => {
@@ -679,17 +730,21 @@ export function LandingPage() {
               return (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden"
+                  className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                    isOpen
+                      ? 'border-[#124fbe]/50 bg-[#f4f8ff] shadow-md shadow-[#061a36]/5'
+                      : 'border-[#dae3ef] bg-white hover:border-[#124fbe]/30'
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left font-heading font-bold text-navy hover:bg-slate-100/70 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left font-heading font-bold text-[#0c2647] transition-colors cursor-pointer"
                   >
                     <span className="text-sm sm:text-base">{item.q}</span>
                     <ChevronDown
-                      className={`w-5 h-5 text-poster-red shrink-0 transition-transform ${
-                        isOpen ? 'rotate-180' : ''
+                      className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[#124fbe]' : 'text-[#53647a]'
                       }`}
                     />
                   </button>
@@ -699,8 +754,8 @@ export function LandingPage() {
                         initial={prefersReduced ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={prefersReduced ? undefined : { height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="px-5 pb-4 text-sm text-slate-600 leading-relaxed"
+                        transition={{ duration: 0.22 }}
+                        className="px-5 pb-4 text-sm text-[#425674] leading-relaxed"
                       >
                         {item.a}
                       </motion.div>
@@ -714,36 +769,53 @@ export function LandingPage() {
       </section>
 
       {/* 8. CONTACT SECTION */}
-      <section id="contact" className="bg-slate-50 border-t border-slate-200 py-14 scroll-mt-16">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <Badge variant="info">{t('contact.tag')}</Badge>
-          <h2 className="mt-2 text-2xl sm:text-4xl font-heading font-extrabold text-navy">
-            {t('contact.title')}
-          </h2>
-          <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
-            {t('contact.subtitle')}
-          </p>
+      <section id="contact" className="lp-dark-grid text-white py-16 sm:py-20 scroll-mt-32 md:scroll-mt-24">
+        <div className="relative max-w-4xl mx-auto px-4 text-center">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45 }}
+          >
+            <span className="lp-kicker lp-kicker-dark">{t('contact.tag')}</span>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-white tracking-tight">
+              {t('contact.title')}
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-[#cfe0ff] max-w-xl mx-auto">
+              {t('contact.subtitle')}
+            </p>
+          </motion.div>
 
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {CONTACTS.map((c) => (
-              <Card key={c.phone} className="p-5 text-left border border-slate-200">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-11 h-11 rounded-2xl bg-navy text-bright-yellow flex items-center justify-center shrink-0">
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {CONTACTS.map((c, i) => (
+              <motion.div
+                key={c.phone}
+                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.42, delay: i * 0.1 }}
+                className="lp-glass-card p-6 text-left"
+              >
+                <div className="flex items-center gap-3.5 mb-5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#ffcb45] text-[#061a36] flex items-center justify-center shrink-0 shadow-md">
                     <PhoneCall className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-heading font-extrabold text-lg text-navy">
+                    <div className="font-heading font-extrabold text-lg text-white">
                       {c.name}
                     </div>
-                    <div className="text-sm font-bold text-poster-red">{c.phone}</div>
+                    <div className="text-sm font-bold text-[#ffdf78]">{c.phone}</div>
                   </div>
                 </div>
                 <div className="flex gap-2.5">
                   <a href={`tel:${c.phone}`} className="flex-1">
-                    <Button variant="primary" size="sm" className="w-full">
+                    <button
+                      type="button"
+                      className="lp-cta-gold w-full py-2.5 px-3 rounded-xl font-heading font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
                       <Phone className="w-4 h-4" />
                       {t('contact.callBtn')}
-                    </Button>
+                    </button>
                   </a>
                   <a
                     href={`https://wa.me/91${c.phone}`}
@@ -751,17 +823,16 @@ export function LandingPage() {
                     rel="noopener noreferrer"
                     className="flex-1"
                   >
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="w-full bg-emerald border-emerald hover:bg-emerald-600"
+                    <button
+                      type="button"
+                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <MessageCircle className="w-4 h-4" />
                       {t('contact.whatsappBtn')}
-                    </Button>
+                    </button>
                   </a>
                 </div>
-              </Card>
+              </motion.div>
             ))}
           </div>
         </div>

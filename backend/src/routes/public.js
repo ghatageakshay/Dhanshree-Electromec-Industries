@@ -1,7 +1,16 @@
 import express from 'express';
-import { Category, CompanyContent, Location, Package } from '../models/index.js';
+import { Category, CompanyContent, Job, Location, Package } from '../models/index.js';
 
 const router = express.Router();
+
+router.get('/active-jobs/count', async (req, res, next) => {
+  try {
+    const count = await Job.countDocuments({ status: { $in: ['new', 'ongoing'] } });
+    res.json({ count });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/content', async (req, res, next) => {
   try {

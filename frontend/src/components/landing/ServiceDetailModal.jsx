@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { useLayoutEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Cpu,
   Factory,
@@ -45,6 +46,19 @@ export const SERVICE_IMAGES = {
 export function ServiceDetailModal({ service, onClose }) {
   const { lang, t } = useLanguage();
   const { user, subscription } = useAuth();
+  const dialog = useRef(null);
+  const reducedMotion = useReducedMotion();
+
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
+    const trigger = document.activeElement;
+    panel.showModal();
+    return () => {
+      panel.close();
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [service]);
 
   if (!service) return null;
 
@@ -57,48 +71,50 @@ export function ServiceDetailModal({ service, onClose }) {
   );
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/60 backdrop-blur-xs">
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      lang={lang}
+      onCancel={onClose}
+      className="m-auto w-full max-w-lg bg-transparent p-4 backdrop:bg-navy/60 backdrop:backdrop-blur-xs"
+    >
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 12 }}
+          initial={reducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94 }}
-          className="bg-white rounded-3xl border-4 border-bright-yellow shadow-2xl max-w-md w-full overflow-hidden relative"
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-white rounded-2xl border border-[#dae3ef] shadow-2xl w-full overflow-hidden relative"
         >
           <button
             type="button"
             onClick={onClose}
             aria-label={t('services.close')}
-            className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 text-navy flex items-center justify-center hover:bg-bright-yellow shadow-md transition-colors cursor-pointer"
+            className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-[#061a36]/80 text-white flex items-center justify-center hover:bg-[#ffcb45] hover:text-[#061a36] shadow-md transition-colors cursor-pointer backdrop-blur-xs"
           >
             <X className="w-5 h-5" />
           </button>
 
-          {imageSrc && (
-            <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
+          {imageSrc ? (
+            <div className="relative h-52 w-full bg-[#061a36] overflow-hidden">
               <img
                 src={imageSrc}
                 alt={title}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-navy/50 via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-5 w-11 h-11 rounded-xl bg-royal text-bright-yellow flex items-center justify-center shadow-lg border-2 border-white">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/55 via-transparent to-transparent" />
+            </div>
+          ) : (
+            <div className="px-6 pt-6">
+              <div className="w-12 h-12 rounded-2xl bg-[#061a36] text-[#ffcb45] flex items-center justify-center shadow-md">
                 <Icon className="w-6 h-6" />
               </div>
             </div>
           )}
 
           <div className="p-6">
-          {!imageSrc && (
-            <div className="w-14 h-14 rounded-2xl bg-royal text-bright-yellow flex items-center justify-center shadow-md mb-4">
-              <Icon className="w-7 h-7" />
-            </div>
-          )}
-
-          <h3 className="text-2xl font-heading font-extrabold text-navy pr-8">
+          <h3 className="text-2xl font-heading font-extrabold text-[#0c2647] pr-8">
             {title}
           </h3>
-          <p className="mt-2 text-sm sm:text-base text-navy/85 leading-relaxed">
+          <p className="mt-2 text-sm sm:text-base text-[#425674] leading-relaxed">
             {desc}
           </p>
 
@@ -117,16 +133,18 @@ export function ServiceDetailModal({ service, onClose }) {
               </a>
             ) : (
               <Link to={user ? '/subscription' : '/register'} onClick={onClose} className="w-full">
-                <Button variant="primary" size="lg" className="w-full">
+                <button
+                  type="button"
+                  className="lp-cta-gold w-full py-3.5 px-5 rounded-xl font-heading font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
                   <Lock className="w-4 h-4" />
                   {user ? t('jobPreview.subscribeUnlock') : t('packages.cta')}
-                </Button>
+                </button>
               </Link>
             )}
           </div>
           </div>
         </motion.div>
-      </div>
-    </AnimatePresence>
+    </dialog>
   );
 }
