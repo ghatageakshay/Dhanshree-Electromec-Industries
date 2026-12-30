@@ -18,7 +18,7 @@ const CATEGORIES = [
     descriptionEn: 'Low Tension and High Tension electrical line installation, poles, and substation works.',
     descriptionMr: 'लो टेन्शन आणि हाय टेन्शन विद्युत लाईन उभारणी, खांब आणि सबस्टेशन कामे.',
     icon: 'Zap',
-    order: 1,
+    order: 7,
   },
   {
     slug: 'transformer-dtc',
@@ -27,7 +27,7 @@ const CATEGORIES = [
     descriptionEn: 'Distribution Transformer Centre erection, testing, commissioning, and oil filtration.',
     descriptionMr: 'डिस्ट्रिब्युशन ट्रान्सफॉर्मर केंद्र उभारणी, चाचणी आणि दुरुस्ती कामे.',
     icon: 'Cpu',
-    order: 2,
+    order: 8,
   },
   {
     slug: 'solar',
@@ -36,7 +36,7 @@ const CATEGORIES = [
     descriptionEn: 'Rooftop and ground-mounted solar PV system installation and maintenance.',
     descriptionMr: 'रूफटॉप आणि ग्राउंड-माउंटेड सोलर पॅनेल बसविणे व देखभाल.',
     icon: 'Sun',
-    order: 3,
+    order: 9,
   },
   {
     slug: 'manpower-supply',
@@ -72,7 +72,7 @@ const CATEGORIES = [
     descriptionEn: 'Safe residential concealed and surface wiring, MCB distribution boards, and earthing.',
     descriptionMr: 'घरगुती सुरक्षित वायरिंग, एमसीबी बॉक्स आणि अर्थिंग कामे.',
     icon: 'Home',
-    order: 7,
+    order: 1,
   },
   {
     slug: 'house-keeping',
@@ -81,7 +81,7 @@ const CATEGORIES = [
     descriptionEn: 'Facility cleaning, office upkeep, and institutional housekeeping services.',
     descriptionMr: 'कार्यालयीन, औद्योगिक व संस्थात्मक स्वच्छता आणि देखभाल सेवा.',
     icon: 'Sparkles',
-    order: 8,
+    order: 2,
   },
   {
     slug: 'pest-control',
@@ -90,7 +90,7 @@ const CATEGORIES = [
     descriptionEn: 'Approved commercial, residential, and government facility pest management.',
     descriptionMr: 'शासकीय, व्यावसायिक आणि घरगुती परिसरासाठी प्रमाणित कीटक नियंत्रण सेवा.',
     icon: 'ShieldCheck',
-    order: 9,
+    order: 3,
   },
   {
     slug: 'civil-engineering-work',

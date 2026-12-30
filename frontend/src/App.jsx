@@ -7,6 +7,7 @@ import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { Navbar } from './components/layout/Navbar';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
+import { CustomerServicesPage } from './pages/CustomerServicesPage';
 import { JobsPage } from './pages/JobsPage';
 import { LandingPage } from './pages/LandingPage';
 import {
@@ -16,6 +17,7 @@ import {
 } from './pages/LegalPages';
 import { SubscriptionPage } from './pages/SubscriptionPage';
 import { WorkerAuthPage } from './pages/WorkerAuthPage';
+import { WorkerCategoriesPage } from './pages/WorkerCategoriesPage';
 import { WorkerProfilePage } from './pages/WorkerProfilePage';
 
 function AppShell() {
@@ -32,6 +34,8 @@ function AppShell() {
           <Route path="/login" element={<WorkerAuthPage mode="login" />} />
           <Route path="/register" element={<WorkerAuthPage mode="register" />} />
           <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/job-categories" element={<WorkerCategoriesPage />} />
+          <Route path="/services" element={<CustomerServicesPage />} />
           <Route path="/subscription" element={<SubscriptionPage />} />
           <Route path="/profile" element={<WorkerProfilePage />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />

@@ -10,6 +10,8 @@ import {
   MessageLog,
   Package,
   Payment,
+  SERVICE_ENQUIRY_STATUSES,
+  ServiceEnquiry,
   Subscription,
   User,
   WorkerProfile,
@@ -59,6 +61,7 @@ router.get('/dashboard', async (req, res, next) => {
       jobsByCategory,
       pendingJobRequests,
       pendingRequestsList,
+      pendingServiceEnquiries,
     ] = await Promise.all([
       User.countDocuments({ role: 'worker', deletedAt: null }),
       Subscription.countDocuments({ status: 'active', endDate: { $gt: now } }),
@@ -112,6 +115,7 @@ router.get('/dashboard', async (req, res, next) => {
         .populate('userId', 'mobile')
         .sort({ createdAt: -1 })
         .limit(8),
+      ServiceEnquiry.countDocuments({ status: 'submitted' }),
     ]);
 
     const notifications = [];
@@ -162,6 +166,7 @@ router.get('/dashboard', async (req, res, next) => {
         messagesSent,
         messagesFailed,
         pendingJobRequests,
+        pendingServiceEnquiries,
       },
       charts: {
         jobsByStatus: jobsByStatus.map((item) => ({
@@ -897,6 +902,63 @@ router.post('/job-requests/:id/send-whatsapp', async (req, res, next) => {
     });
 
     return res.json({ message: 'Job info queued on WhatsApp', request: jobReq });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ================= CUSTOMER SERVICE ENQUIRIES =================
+router.get('/service-enquiries', async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const filter = {};
+    if (status && SERVICE_ENQUIRY_STATUSES.includes(status)) {
+      filter.status = status;
+    }
+    const enquiries = await ServiceEnquiry.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(200);
+    return res.json({ enquiries });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/service-enquiries/:id/status', async (req, res, next) => {
+  try {
+    const schema = z.object({
+      status: z.enum(SERVICE_ENQUIRY_STATUSES),
+      quotationAmountInr: z.coerce.number().min(0).optional().nullable(),
+      adminNotes: z.string().trim().max(1000).optional(),
+      note: z.string().trim().max(300).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0].message });
+    }
+
+    const enquiry = await ServiceEnquiry.findById(req.params.id);
+    if (!enquiry) return res.status(404).json({ error: 'Service enquiry not found' });
+
+    const { status, quotationAmountInr, adminNotes, note } = parsed.data;
+    enquiry.status = status;
+    if (quotationAmountInr !== undefined) enquiry.quotationAmountInr = quotationAmountInr;
+    if (adminNotes !== undefined) enquiry.adminNotes = adminNotes;
+    enquiry.statusHistory.push({
+      status,
+      note: note || `Status updated to ${status}`,
+      updatedBy: req.user._id,
+      updatedAt: new Date(),
+    });
+    await enquiry.save();
+
+    await logAdminAction(req, 'SERVICE_ENQUIRY_UPDATED', 'service_enquiries', enquiry._id, {
+      enquiryCode: enquiry.enquiryCode,
+      status,
+      quotationAmountInr: enquiry.quotationAmountInr,
+    });
+
+    return res.json({ enquiry });
   } catch (err) {
     next(err);
   }

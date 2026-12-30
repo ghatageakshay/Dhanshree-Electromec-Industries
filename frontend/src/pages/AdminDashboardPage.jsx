@@ -38,6 +38,7 @@ import {
   AdminTransactionsTab,
   AdminWhatsAppTab,
 } from '../components/admin/AdminPhase56Tabs';
+import { AdminServiceEnquiriesTab } from '../components/admin/AdminServiceEnquiriesTab';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { apiRequest } from '../lib/api';
@@ -308,6 +309,7 @@ export function AdminDashboardPage() {
   };
 
   const pendingReqCount = dash?.stats?.pendingJobRequests || 0;
+  const pendingEnquiryCount = dash?.stats?.pendingServiceEnquiries || 0;
   const failedMsgCount = dash?.stats?.messagesFailed || 0;
 
   const navGroups = [
@@ -317,6 +319,12 @@ export function AdminDashboardPage() {
         { id: 'dashboard', label: t('admin.dashboard'), icon: LayoutDashboard },
         { id: 'jobs', label: t('admin.jobs'), icon: Briefcase },
         { id: 'jobRequests', label: t('admin.jobRequests'), icon: Send, badge: pendingReqCount },
+        {
+          id: 'serviceEnquiries',
+          label: lang === 'mr' ? 'सेवा चौकशी' : 'Service Enquiries',
+          icon: FileEdit,
+          badge: pendingEnquiryCount,
+        },
         { id: 'workers', label: t('admin.workers'), icon: Users },
         { id: 'content', label: t('admin.content'), icon: Settings },
       ],
@@ -349,6 +357,7 @@ export function AdminDashboardPage() {
     dashboard: t('admin.dashboard'),
     jobs: t('admin.jobs'),
     jobRequests: t('admin.jobRequests'),
+    serviceEnquiries: lang === 'mr' ? 'ग्राहक सेवा चौकशी' : 'Service Enquiries',
     workers: t('admin.workers'),
     content: t('admin.content'),
     audit: t('admin.audit'),
@@ -1204,6 +1213,10 @@ export function AdminDashboardPage() {
 
               {tab === 'jobRequests' && (
                 <AdminJobRequestsTab notify={notify} setError={setError} />
+              )}
+
+              {tab === 'serviceEnquiries' && (
+                <AdminServiceEnquiriesTab notify={notify} setError={setError} />
               )}
             </>
           )}

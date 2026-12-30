@@ -71,7 +71,7 @@ export const SERVICE_IMAGE_STYLES = {
   'govt-private-manpower': { objectPosition: '50% 35%', transform: 'scale(1.01)' },
 };
 
-export function ServiceDetailModal({ service, onClose }) {
+export function ServiceDetailModal({ service, onClose, onRequestService }) {
   const { lang, t } = useLanguage();
   const { user, subscription } = useAuth();
   const dialog = useRef(null);
@@ -178,21 +178,32 @@ export function ServiceDetailModal({ service, onClose }) {
                 </button>
               </Link>
             )}
-            <a
-              href={`https://wa.me/917620260516?text=${customerWaText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full"
-            >
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+            {onRequestService ? (
+              <button
+                type="button"
+                onClick={() => onRequestService(service)}
+                className="lp-cta-gold w-full py-3.5 px-5 rounded-xl font-heading font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Wrench className="w-5 h-5" />
-                {t('services.getService')}
-              </Button>
-            </a>
+                <Wrench className="w-4 h-4" />
+                {lang === 'mr' ? 'सेवेसाठी विनंती करा (Request a Service)' : 'Request a Service'}
+              </button>
+            ) : (
+              <a
+                href={`https://wa.me/917620260516?text=${customerWaText}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full"
+              >
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                >
+                  <Wrench className="w-5 h-5" />
+                  {t('services.getService')}
+                </Button>
+              </a>
+            )}
           </div>
           </div>
         </motion.div>

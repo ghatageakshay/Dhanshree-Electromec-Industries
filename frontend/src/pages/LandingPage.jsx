@@ -31,6 +31,7 @@ import {
   SERVICE_IMAGE_STYLES,
   ServiceDetailModal,
 } from '../components/landing/ServiceDetailModal';
+import { ServiceEnquiryModal } from '../components/landing/ServiceEnquiryModal';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -136,7 +137,8 @@ export function LandingPage() {
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedService, setSelectedService] = useState(null);
-  const [serviceTab, setServiceTab] = useState('workers');
+  const [enquiryService, setEnquiryService] = useState(null);
+  const [serviceTab, setServiceTab] = useState(null);
   const companyName = t(lang === 'mr' ? 'hero.companyName' : 'brand.name');
   const [brand, ...industry] = companyName.split(' ');
   const [openFaq, setOpenFaq] = useState(0);
@@ -391,239 +393,99 @@ export function LandingPage() {
             </p>
           </motion.div>
 
-          {/* Two Primary Cards: For Workers vs For Customers */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-10">
-            <button
-              type="button"
-              onClick={() => setServiceTab('workers')}
-              aria-pressed={serviceTab === 'workers'}
-              className={`text-left rounded-3xl p-6 sm:p-7 border-2 transition-all duration-300 cursor-pointer flex flex-col justify-between gap-4 ${
-                serviceTab === 'workers'
-                  ? 'bg-gradient-to-br from-[#061a36] via-[#0c2d5c] to-[#124fbe] text-white border-[#ffcb45] shadow-xl shadow-[#061a36]/20'
-                  : 'bg-white text-[#0c2647] border-[#dae3ef] hover:border-[#124fbe]/50 hover:shadow-lg'
-              }`}
+          {/* 2-Column Charts / Primary Redirect Cards already animated */}
+          {/* Subtle section transition animations are GPU-only for 60fps */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, x: -20, y: 12 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={prefersReduced ? undefined : { y: -6 }}
             >
-              <div className="flex items-start gap-4">
-                <div
-                  className={`w-13 h-13 rounded-2xl flex items-center justify-center shrink-0 shadow-md ${
-                    serviceTab === 'workers'
-                      ? 'bg-[#ffcb45] text-[#061a36]'
-                      : 'bg-[#edf4ff] text-[#124fbe]'
-                  }`}
-                >
-                  <Briefcase className="w-6 h-6" />
-                </div>
-                <div>
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-1.5 ${
-                      serviceTab === 'workers'
-                        ? 'bg-[#ffcb45]/20 text-[#ffcb45]'
-                        : 'bg-[#edf4ff] text-[#124fbe]'
-                    }`}
-                  >
-                    {lang === 'mr' ? 'कामगार विभाग' : 'For Workers'}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-heading font-extrabold">
-                    {lang === 'mr' ? 'कामगारांसाठी (जॉब श्रेणी)' : 'For Workers (Job Categories)'}
-                  </h3>
-                  <p
-                    className={`mt-1.5 text-sm leading-relaxed ${
-                      serviceTab === 'workers' ? 'text-[#d9e7ff]' : 'text-[#425674]'
-                    }`}
-                  >
-                    {lang === 'mr'
-                      ? 'सर्व उपलब्ध जॉब श्रेणी पहा, नोंदणी करा आणि पूर्ण तपशील व संपर्क मिळवा.'
-                      : 'Explore all job categories, register, and unlock verified openings across Maharashtra.'}
-                  </p>
-                </div>
-              </div>
-              <div
-                className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${
-                  serviceTab === 'workers' ? 'text-[#ffcb45]' : 'text-[#124fbe]'
-                }`}
+              <Link
+                to="/job-categories"
+                className="lp-card-reveal group relative overflow-hidden rounded-3xl p-7 sm:p-8 bg-gradient-to-br from-[#061a36] via-[#0c2d5c] to-[#124fbe] text-white border-2 border-[#ffcb45]/60 hover:border-[#ffcb45] shadow-xl shadow-[#061a36]/20 hover:shadow-2xl hover:shadow-[#124fbe]/25 flex flex-col justify-between gap-6 h-full"
               >
-                <span>
-                  {lang === 'mr' ? 'जॉब श्रेणी पहा' : 'View Job Categories'} ({categories.length})
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </button>
+                <div
+                  className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#ffcb45]/20 blur-3xl group-hover:scale-125 transition-transform duration-500"
+                  aria-hidden="true"
+                />
+                <div className="relative flex items-start gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-[#ffcb45] text-[#061a36] flex items-center justify-center shrink-0 shadow-lg group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
+                    <Briefcase className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#ffcb45]/20 text-[#ffcb45] border border-[#ffcb45]/35 mb-2">
+                      {lang === 'mr' ? 'कामगार विभाग' : 'For Workers'}
+                    </span>
+                    <h3 className="text-2xl sm:text-3xl font-heading font-extrabold leading-tight">
+                      {lang === 'mr' ? 'कामगारांसाठी' : 'For Workers'}
+                    </h3>
+                    <p className="mt-2 text-sm sm:text-base text-[#d9e7ff] leading-relaxed">
+                      {lang === 'mr'
+                        ? 'सर्व उपलब्ध जॉब श्रेणी पहा, नोंदणी करा आणि संपूर्ण महाराष्ट्रातील कामाचे तपशील व संपर्क मिळवा.'
+                        : 'Explore all job categories, register, and unlock verified site openings across Maharashtra.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="relative flex items-center justify-between pt-4 border-t border-white/15">
+                  <span className="text-xs sm:text-sm font-bold text-[#ffdf78]">
+                    {serviceCount || categories.length} {lang === 'mr' ? 'जॉब श्रेणी' : 'Job Categories'}
+                  </span>
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#ffcb45] text-[#061a36] text-xs sm:text-sm font-extrabold shadow-md group-hover:bg-[#ffdc75] transition-colors">
+                    {lang === 'mr' ? 'श्रेणी पहा' : 'Explore Jobs'}
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </div>
+              </Link>
+            </motion.div>
 
-            <button
-              type="button"
-              onClick={() => setServiceTab('customers')}
-              aria-pressed={serviceTab === 'customers'}
-              className={`text-left rounded-3xl p-6 sm:p-7 border-2 transition-all duration-300 cursor-pointer flex flex-col justify-between gap-4 ${
-                serviceTab === 'customers'
-                  ? 'bg-gradient-to-br from-[#061a36] via-[#0c2d5c] to-[#124fbe] text-white border-[#ffcb45] shadow-xl shadow-[#061a36]/20'
-                  : 'bg-white text-[#0c2647] border-[#dae3ef] hover:border-[#124fbe]/50 hover:shadow-lg'
-              }`}
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, x: 20, y: 12 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={prefersReduced ? undefined : { y: -6 }}
             >
-              <div className="flex items-start gap-4">
-                <div
-                  className={`w-13 h-13 rounded-2xl flex items-center justify-center shrink-0 shadow-md ${
-                    serviceTab === 'customers'
-                      ? 'bg-[#ffcb45] text-[#061a36]'
-                      : 'bg-[#edf4ff] text-[#124fbe]'
-                  }`}
-                >
-                  <Wrench className="w-6 h-6" />
-                </div>
-                <div>
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-1.5 ${
-                      serviceTab === 'customers'
-                        ? 'bg-[#ffcb45]/20 text-[#ffcb45]'
-                        : 'bg-emerald-50 text-emerald-700'
-                    }`}
-                  >
-                    {lang === 'mr' ? 'ग्राहक विभाग' : 'For Customers'}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-heading font-extrabold">
-                    {lang === 'mr' ? 'ग्राहकांसाठी (सेवा मागवा)' : 'For Customers (Hire Services)'}
-                  </h3>
-                  <p
-                    className={`mt-1.5 text-sm leading-relaxed ${
-                      serviceTab === 'customers' ? 'text-[#d9e7ff]' : 'text-[#425674]'
-                    }`}
-                  >
-                    {lang === 'mr'
-                      ? 'तुम्हाला हवी असलेली सेवा निवडा आणि थेट व्हॉट्सअॅपवर चौकशी करा.'
-                      : 'Choose the service you need for your home, industry, or project and enquire directly.'}
-                  </p>
-                </div>
-              </div>
-              <div
-                className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${
-                  serviceTab === 'customers' ? 'text-[#ffcb45]' : 'text-emerald-700'
-                }`}
+              <Link
+                to="/services"
+                className="lp-card-reveal group relative overflow-hidden rounded-3xl p-7 sm:p-8 bg-white text-[#0c2647] border-2 border-[#dae3ef] hover:border-[#124fbe] shadow-xl shadow-[#061a36]/10 hover:shadow-2xl hover:shadow-[#124fbe]/15 flex flex-col justify-between gap-6 h-full"
               >
-                <span>
-                  {lang === 'mr' ? 'ग्राहक सेवा पहा' : 'View Customer Services'} ({categories.length})
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </button>
+                <div
+                  className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#124fbe]/10 blur-3xl group-hover:scale-125 transition-transform duration-500"
+                  aria-hidden="true"
+                />
+                <div className="relative flex items-start gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-[#061a36] text-[#ffcb45] flex items-center justify-center shrink-0 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                    <Wrench className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#edf4ff] text-[#124fbe] border border-[#cddcf5] mb-2">
+                      {lang === 'mr' ? 'ग्राहक विभाग' : 'For Customers'}
+                    </span>
+                    <h3 className="text-2xl sm:text-3xl font-heading font-extrabold leading-tight">
+                      {lang === 'mr' ? 'ग्राहकांसाठी' : 'For Customers'}
+                    </h3>
+                    <p className="mt-2 text-sm sm:text-base text-[#425674] leading-relaxed">
+                      {lang === 'mr'
+                        ? 'तुम्हाला हवी असलेली सेवा निवडा, माहिती पहा आणि थेट सेवा विनंती (Enquiry) पाठवा.'
+                        : 'Select the service you need for your home, industry, or project and request a quote directly.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="relative flex items-center justify-between pt-4 border-t border-[#e6eef8]">
+                  <span className="text-xs sm:text-sm font-bold text-[#124fbe]">
+                    {serviceCount || categories.length} {lang === 'mr' ? 'विशेष सेवा' : 'Services Available'}
+                  </span>
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#061a36] group-hover:bg-[#124fbe] text-white text-xs sm:text-sm font-extrabold shadow-md transition-colors">
+                    {lang === 'mr' ? 'सेवा पहा' : 'Request Service'}
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </div>
+              </Link>
+            </motion.div>
           </div>
-
-          <div className="mb-6 flex items-center justify-between gap-3">
-            <h3 className="text-lg sm:text-xl font-heading font-extrabold text-[#0c2647]">
-              {serviceTab === 'workers'
-                ? lang === 'mr'
-                  ? 'कामगारांसाठी जॉब श्रेणी'
-                  : 'Job Categories for Workers'
-                : lang === 'mr'
-                ? 'ग्राहकांसाठी उपलब्ध सेवा'
-                : 'Services Available for Customers'}
-            </h3>
-            <span className="text-xs font-bold text-[#53647a]">
-              {categories.length} {lang === 'mr' ? 'पर्याय' : 'options'}
-            </span>
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <SkeletonLoader key={i} className="h-64" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {categories.map((cat, idx) => {
-                const Icon = SERVICE_ICONS[cat.icon] || Zap;
-                const imageSrc = SERVICE_IMAGES[cat.slug];
-                const title = lang === 'mr' ? cat.nameMr : cat.nameEn;
-                const customerWaText = encodeURIComponent(
-                  lang === 'mr'
-                    ? `नमस्कार, मला ग्राहक म्हणून "${title}" ही सेवा घ्यायची आहे. कृपया संपर्क करा.`
-                    : `Hello, I would like to get "${title}" service as a customer. Please contact me.`
-                );
-
-                return (
-                  <motion.div
-                    key={cat._id}
-                    initial={prefersReduced ? false : { opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.12 }}
-                    transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.3), ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setSelectedService(cat)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedService(cat);
-                        }
-                      }}
-                      className="lp-service-card group overflow-hidden h-full flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#124fbe]"
-                    >
-                      <div>
-                        {imageSrc ? (
-                          <div className="relative aspect-[2/1] min-h-48 w-full bg-[#061a36] overflow-hidden">
-                            <img
-                              src={imageSrc}
-                              alt={title}
-                              style={SERVICE_IMAGE_STYLES[cat.slug]}
-                              className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/45 via-transparent to-transparent opacity-70 group-hover:opacity-40 transition-opacity duration-300" />
-                          </div>
-                        ) : (
-                          <div className="px-5 pt-5">
-                            <div className="w-12 h-12 rounded-2xl bg-[#061a36] text-[#ffcb45] flex items-center justify-center shadow-sm mb-2">
-                              <Icon className="w-6 h-6" />
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="px-5 pt-4">
-                          <h3 className="text-lg font-heading font-extrabold text-[#0c2647] group-hover:text-[#124fbe] transition-colors">
-                            {title}
-                          </h3>
-                          <p className="mt-1.5 text-sm text-[#425674] line-clamp-2 leading-relaxed">
-                            {lang === 'mr' ? cat.descriptionMr : cat.descriptionEn}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mx-5 mb-5 mt-5 pt-3.5 border-t border-[#e6eef8] space-y-2.5">
-                        {serviceTab === 'workers' ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#124fbe] group-hover:text-[#061a36] transition-colors">
-                              <span>{t('services.viewDetails')}</span>
-                              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform duration-200" />
-                            </span>
-                            <Link
-                              to={user ? '/jobs' : '/register'}
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#fff8df] px-2.5 py-1.5 text-[11px] font-extrabold text-[#9a6500] hover:bg-[#ffefb1] transition-colors"
-                            >
-                              <Lock className="w-3 h-3" />
-                              {user ? t('hero.browseJobsCta') : t('packages.cta')}
-                            </Link>
-                          </div>
-                        ) : (
-                          <a
-                            href={`https://wa.me/917620260516?text=${customerWaText}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            {t('services.getService')}
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
         </div>
       </section>
 
@@ -1033,6 +895,15 @@ export function LandingPage() {
       <ServiceDetailModal
         service={selectedService}
         onClose={() => setSelectedService(null)}
+        onRequestService={(svc) => {
+          setSelectedService(null);
+          setEnquiryService(svc);
+        }}
+      />
+
+      <ServiceEnquiryModal
+        service={enquiryService}
+        onClose={() => setEnquiryService(null)}
       />
     </div>
   );
