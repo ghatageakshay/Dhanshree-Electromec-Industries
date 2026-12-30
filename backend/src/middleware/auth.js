@@ -23,6 +23,9 @@ export async function authenticate(req, res, next) {
     if (!user || user.deletedAt) {
       return res.status(401).json({ error: 'Account not found' });
     }
+    if (user.accountStatus !== 'active') {
+      return res.status(403).json({ error: 'Registration is not complete' });
+    }
     if (user.isBlocked) {
       return res.status(403).json({ error: 'Account is blocked. Contact admin.' });
     }
@@ -31,6 +34,36 @@ export async function authenticate(req, res, next) {
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}
+
+export async function authenticateRegistration(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Registration verification required' });
+    }
+
+    const token = authHeader.slice(7);
+    const decoded = jwt.verify(token, env.jwtSecret);
+    if (decoded.purpose !== 'registration') {
+      return res.status(401).json({ error: 'Invalid registration token' });
+    }
+
+    const user = await User.findById(decoded.sub).select(
+      '+pendingRegistrationOrderId +pendingRegistrationAmountInr'
+    );
+    if (!user || user.deletedAt || user.accountStatus !== 'pending') {
+      return res.status(401).json({ error: 'Registration session expired' });
+    }
+    if (user.isBlocked) {
+      return res.status(403).json({ error: 'Account is blocked. Contact admin.' });
+    }
+
+    req.registrationUser = user;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired registration session' });
   }
 }
 

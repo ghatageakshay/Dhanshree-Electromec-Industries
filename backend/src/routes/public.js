@@ -1,11 +1,11 @@
 import express from 'express';
 import { Category, CompanyContent, Job, Location, Package } from '../models/index.js';
-import { getRegistrationFee } from '../services/paymentService.js';
+import { getRegistrationFeeDetails } from '../services/paymentService.js';
 
 const router = express.Router();
 
 router.get('/registration-fee', (_req, res) => {
-  res.json({ fee: getRegistrationFee() });
+  res.json({ fee: getRegistrationFeeDetails() });
 });
 
 router.get('/active-jobs/count', async (req, res, next) => {

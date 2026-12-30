@@ -125,14 +125,28 @@ export function SubscriptionPage() {
           description: pkg.nameEn,
           order_id: order.orderId,
           handler: async (resp) => {
-            await apiRequest('/payments/verify', {
-              method: 'POST',
-              body: JSON.stringify(resp),
-            });
-            await refreshMe();
-            await loadData();
-            setSuccessMsg('Subscription activated!');
+            try {
+              setProcessing(true);
+              await apiRequest('/payments/verify', {
+                method: 'POST',
+                body: JSON.stringify(resp),
+              });
+              await refreshMe();
+              await loadData();
+              setSuccessMsg('Subscription activated!');
+            } catch (err) {
+              setError(err.message || 'Payment verification failed. Contact support.');
+            } finally {
+              setProcessing(false);
+            }
           },
+          modal: {
+            ondismiss: () => setProcessing(false),
+          },
+        });
+        rzp.on('payment.failed', (resp) => {
+          setProcessing(false);
+          setError(resp.error?.description || 'Razorpay payment failed. Please try again.');
         });
         rzp.open();
       } else {
@@ -249,7 +263,9 @@ export function SubscriptionPage() {
 
         {/* Packages Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {packages.map((pkg) => (
+          {packages.map((pkg) => {
+            const durationMonths = Math.max(1, Math.round(pkg.durationDays / 30));
+            return (
             <Card
               key={pkg._id}
               interactive
@@ -271,7 +287,7 @@ export function SubscriptionPage() {
                 <div className="mt-2 text-3xl font-heading font-extrabold text-poster-red">
                   ₹{pkg.priceInr}
                   <span className="text-xs font-bold text-royal ml-1">
-                    / {pkg.durationDays} {t('packages.days')}
+                    / {durationMonths} {t('packages.months')}
                   </span>
                 </div>
               </div>
@@ -286,7 +302,8 @@ export function SubscriptionPage() {
                 {t('subscription.subscribeNow')}
               </Button>
             </Card>
-          ))}
+            );
+          })}
         </div>
 
         {/* Payment History */}

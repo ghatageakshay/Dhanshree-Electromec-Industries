@@ -56,11 +56,17 @@
   "services": {
     "tag": "Our Services",
     "title": "All Specialized Services",
-    "subtitle": "Tap any service card to view full details or send a quick WhatsApp enquiry.",
+    "subtitle": "Tap any service card to register as a worker, subscribe, or request that service as a customer.",
     "viewDetails": "View Details",
     "enquireWhatsapp": "Enquire on WhatsApp",
     "enquireCall": "Call for Enquiry",
+    "getService": "Get this service",
     "close": "Close"
+  },
+  "customerServices": {
+    "title": "Need a service for your home or business?",
+    "subtitle": "Request electrical, maintenance, manpower, or site services directly from our team.",
+    "cta": "Get Services"
   },
   "howItWorks": {
     "tag": "Job Portal Flow",
@@ -86,9 +92,10 @@
   "packages": {
     "tag": "Worker Subscriptions",
     "title": "Choose Your Job Portal Plan",
-    "subtitle": "Unlock full job details, site contact numbers, and WhatsApp alerts.",
+    "subtitle": "Compare the benefits and choose the worker subscription that fits you.",
     "recommended": "Most Popular • Best Value",
     "days": "Days",
+    "months": "Months",
     "cta": "Register & Subscribe",
     "activateCta": "Activate Plan"
   },
@@ -98,7 +105,7 @@
     "q1": "How do WhatsApp job alerts work?",
     "a1": "If you opt in during registration or in your profile, our admin sends verified job alerts directly to your WhatsApp whenever a new site opening matches your skills and preferred district. You can reply STOP anytime to opt out.",
     "q2": "How long is my subscription plan valid, and what happens on renewal?",
-    "a2": "Plans are valid for 30 days (1 Month), 90 days (3 Months), or 365 days (1 Year). If you renew before your current plan expires, the new days are added directly to your existing expiry date.",
+    "a2": "The Basic, Platinum, and Diamond plans are valid for 3, 6, and 12 months. If you renew before your current plan expires, the new days are added directly to your existing expiry date.",
     "q3": "Can I select multiple districts or talukas for job alerts?",
     "a3": "Yes. Select multiple districts or talukas in your worker profile. Your jobs and alerts match your selected categories and locations.",
     "q4": "Will I get a payment receipt for my subscription?",
@@ -128,11 +135,13 @@
     "namePlaceholder": "Enter your full name",
     "emailLabel": "Email",
     "emailPlaceholder": "e.g. worker@example.com",
-    "registrationIntro": "Enter your details, accept the terms and confirm a mock payment to register.",
+    "registrationIntro": "Verify your phone first, complete your details, accept the terms and pay the registration fee to activate your account.",
     "alreadyRegistered": "This number is already registered. Enter the OTP to sign in without paying a fee.",
     "registrationFee": "One-time registration fee",
     "mockPayment": "Mock payment",
+    "razorpayTestPayment": "Razorpay test payment",
     "noCharge": "No money will be charged.",
+    "razorpayRegistrationHint": "Test mode only. No real money is charged.",
     "feeUnavailable": "Registration payment is temporarily unavailable.",
     "feeChanged": "The fee changed. Review the new amount before confirming.",
     "retry": "Try again",
@@ -142,7 +151,7 @@
     "upi": "UPI",
     "card": "Card",
     "processingPayment": "Processing mock payment",
-    "paymentHint": "We’ll verify your OTP and complete your registration. This fee is separate from a subscription.",
+    "paymentHint": "Your account is activated only after this payment is verified. This fee is separate from a subscription.",
     "payAndRegister": "Pay {amount} & register",
     "cancelPayment": "Cancel",
     "registrationSuccess": "Registration complete. Your {amount} mock payment via {method} was successful. No money was charged.",
@@ -169,7 +178,8 @@
     "loginStep1": "Continue to 2FA",
     "twoFaLabel": "2FA Verification Code",
     "verify2fa": "Sign In to Admin",
-    "mockHint": "Mock Mode Dev OTP:"
+    "mockHint": "Mock Mode Dev OTP:",
+    "razorpay": "Razorpay"
   },
   "common": {
     "call": "Call Now",

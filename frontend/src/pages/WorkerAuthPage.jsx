@@ -53,6 +53,9 @@ export function WorkerAuthPage({ mode = 'login' }) {
   const [mobile, setMobile] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [registrationOtpVerified, setRegistrationOtpVerified] = useState(false);
+  const [registrationToken, setRegistrationToken] = useState('');
+  const [registrationOrder, setRegistrationOrder] = useState(null);
   const [isNewUser, setIsNewUser] = useState(mode === 'register');
   const [devOtp, setDevOtp] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
@@ -89,6 +92,9 @@ export function WorkerAuthPage({ mode = 'login' }) {
     setStep(1);
     setOtp('');
     setOtpSent(false);
+    setRegistrationOtpVerified(false);
+    setRegistrationToken('');
+    setRegistrationOrder(null);
     setDevOtp('');
     setResendTimer(0);
     setTermsAccepted(false);
@@ -103,7 +109,7 @@ export function WorkerAuthPage({ mode = 'login' }) {
     let active = true;
     apiRequest('/public/registration-fee')
       .then(({ fee }) => {
-        if (active) setRegistrationFee(fee?.provider === 'mock' ? fee : null);
+        if (active) setRegistrationFee(fee || null);
       })
       .catch(() => {
         if (active) setRegistrationFee(null);
@@ -268,6 +274,9 @@ export function WorkerAuthPage({ mode = 'login' }) {
       setDevOtp(res.devOtp || '');
       setResendTimer(120);
       setOtpSent(true);
+      setRegistrationOtpVerified(false);
+      setRegistrationToken('');
+      setRegistrationOrder(null);
       setStep(2);
       return true;
     } catch (err) {
@@ -288,22 +297,162 @@ export function WorkerAuthPage({ mode = 'login' }) {
     if (loading) return;
     setError('');
 
-    if (isNewUser && (!validateRegistrationFields() || !registrationFee)) return;
+    if (isNewUser) {
+      if (!otpSent) {
+        await sendOtpToMobile();
+        return;
+      }
+      if (!registrationOtpVerified) {
+        await verifyRegistrationOtp();
+        return;
+      }
+      if (!validateRegistrationFields() || !registrationFee) return;
+      await startRegistrationPayment();
+      return;
+    }
     if (!otpSent) {
       await sendOtpToMobile();
       return;
     }
-
     if (!/^\d{6}$/.test(otp)) {
       setError('Enter the 6-digit OTP');
       return;
     }
+    await verifyOtp();
+  };
 
-    if (isNewUser) {
-      setCheckoutOpen(true);
+  const verifyRegistrationOtp = async () => {
+    if (loading) return;
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit OTP');
       return;
     }
-    await verifyOtp();
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiRequest('/auth/worker/verify-registration-otp', {
+        method: 'POST',
+        body: JSON.stringify({ mobile, otp }),
+      });
+      setRegistrationToken(res.registrationToken);
+      setRegistrationFee(res.fee);
+      setRegistrationOtpVerified(true);
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const registrationDetails = () => ({
+    email: email.trim(),
+    name: name.trim(),
+    dob,
+    gender,
+    highestEducation,
+    address: {
+      line: addressLine.trim(),
+      pincode,
+      state: stateName.trim() || 'Maharashtra',
+      district: district.trim(),
+      taluka: taluka.trim(),
+      city: city.trim(),
+    },
+    categories: selectedCategories,
+    preferredLocations: selectedLocations,
+    whatsappConsent: true,
+    termsAccepted: true,
+    preferredLanguage: lang,
+  });
+
+  const completeRegistration = async (payment) => {
+    if (!registrationToken) {
+      setError('Registration session expired. Please request a new OTP.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiRequest('/auth/worker/complete-registration', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${registrationToken}` },
+        body: JSON.stringify({ ...registrationDetails(), payment }),
+      });
+      setCheckoutOpen(false);
+      setSession(res);
+      navigate('/jobs', {
+        replace: true,
+        state: { registrationPayment: res.registrationPayment },
+      });
+    } catch (err) {
+      setError(err.message);
+      setCheckoutOpen(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startRegistrationPayment = async () => {
+    if (!registrationToken || !registrationFee) return;
+    setLoading(true);
+    setError('');
+    try {
+      const order = await apiRequest('/payments/registration/create-order', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${registrationToken}` },
+        body: JSON.stringify({}),
+      });
+      setRegistrationOrder(order);
+      if (order.mockMode) {
+        setLoading(false);
+        setCheckoutOpen(true);
+        return;
+      }
+      if (!window.Razorpay) {
+        throw new Error('Razorpay Checkout is not available. Refresh and try again.');
+      }
+      const razorpay = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amountPaise,
+        currency: order.currency,
+        name: 'DHANASHREE ELECTROMEC INDUSTRIES',
+        description: 'Worker registration fee',
+        order_id: order.orderId,
+        prefill: { contact: mobile },
+        handler: (response) => completeRegistration({
+          provider: 'razorpay',
+          amountInr: order.amountInr,
+          orderId: response.razorpay_order_id,
+          paymentId: response.razorpay_payment_id,
+          signature: response.razorpay_signature,
+          method: 'razorpay',
+        }),
+        modal: {
+          ondismiss: () => setLoading(false),
+        },
+      });
+      razorpay.on('payment.failed', (response) => {
+        setLoading(false);
+        setError(response.error?.description || 'Razorpay payment failed. Please try again.');
+      });
+      razorpay.open();
+    } catch (err) {
+      setLoading(false);
+      setError(err.message);
+    }
+  };
+
+  const handleMockRegistrationPayment = (method) => {
+    if (!registrationOrder) return;
+    completeRegistration({
+      provider: 'mock',
+      amountInr: registrationOrder.amountInr,
+      orderId: registrationOrder.orderId,
+      paymentId: `reg_mock_${Date.now()}`,
+      signature: 'mock_signature_ok',
+      method,
+    });
   };
 
   const verifyOtp = async (method) => {
@@ -698,7 +847,71 @@ export function WorkerAuthPage({ mode = 'login' }) {
                 </div>
               )}
 
-              {isNewUser && (
+              {isSingleRegisterMode && !registrationOtpVerified && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div>
+                    <label className="block text-sm font-bold text-navy mb-1.5">
+                      {t('auth.mobileLabel')} *
+                    </label>
+                    <div className="relative flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden">
+                      <span className="pl-3 pr-2 py-2.5 text-sm font-extrabold text-navy border-r border-slate-200 bg-slate-50">
+                        +91
+                      </span>
+                      <Smartphone className="w-4 h-4 text-royal ml-3 shrink-0" />
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        required
+                        disabled={loading || otpSent}
+                        value={mobile}
+                        onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+                        placeholder={t('auth.mobilePlaceholder')}
+                        className="flex-1 pl-2.5 pr-3 py-2.5 bg-transparent outline-none text-navy font-bold tracking-wide"
+                      />
+                    </div>
+                  </div>
+                  {otpSent && (
+                    <div className="pt-2 border-t border-slate-200 space-y-2">
+                      {otpHint}
+                      <label className="block text-xs font-bold text-navy">
+                        {t('auth.otpSentHint')} {mobile} *
+                      </label>
+                      <div className="relative">
+                        <KeyRound className="w-4 h-4 text-royal absolute left-3 top-3" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          required
+                          autoFocus
+                          autoComplete="one-time-code"
+                          value={otp}
+                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                          placeholder="••••••"
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white outline-none text-navy font-bold tracking-widest"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        {resendTimer > 0 ? (
+                          <span className="text-slate-500">Resend OTP in {formatTimer(resendTimer)}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={loading}
+                            onClick={sendOtpToMobile}
+                            className="text-poster-red font-bold hover:underline cursor-pointer"
+                          >
+                            Resend OTP
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {isNewUser && registrationOtpVerified && (
                 <>
                   {/* Name & Optional Email */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -969,7 +1182,7 @@ export function WorkerAuthPage({ mode = 'login' }) {
                   </div>
 
                   {/* Mobile Number & Inline OTP Verification (for single-form registration) */}
-                  {isSingleRegisterMode && (
+                  {isSingleRegisterMode && !registrationOtpVerified && (
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                       <div>
                         <label className="block text-xs font-bold text-navy mb-1">
@@ -1135,9 +1348,13 @@ export function WorkerAuthPage({ mode = 'login' }) {
                           </div>
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-700">
                             <span className="rounded-md bg-blue-100 px-2 py-1 font-bold text-royal">
-                              {t('auth.mockPayment')}
+                              {registrationFee.provider === 'mock'
+                                ? t('auth.mockPayment')
+                                : t('auth.razorpayTestPayment')}
                             </span>
-                            {t('auth.noCharge')}
+                            {registrationFee.provider === 'mock'
+                              ? t('auth.noCharge')
+                              : t('auth.razorpayRegistrationHint')}
                           </div>
                         </>
                       ) : registrationFee === undefined ? (
@@ -1165,15 +1382,17 @@ export function WorkerAuthPage({ mode = 'login' }) {
                 variant="primary"
                 size="lg"
                 className="w-full"
-                disabled={loading || (isNewUser && (!termsAccepted || !registrationFee))}
+                disabled={loading || (isNewUser && registrationOtpVerified && (!termsAccepted || !registrationFee))}
               >
-                {isNewUser && otpSent ? <CreditCard className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+                {isNewUser && registrationOtpVerified ? <CreditCard className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
                 {loading
                   ? t('common.loading')
                   : isNewUser
-                  ? otpSent
-                    ? t('auth.continueToPayment')
-                    : t('auth.sendOtp')
+                  ? !otpSent
+                    ? t('auth.sendOtp')
+                    : !registrationOtpVerified
+                    ? t('auth.verifyOtp')
+                    : t('auth.continueToPayment')
                   : t('auth.verifyOtp')}
               </Button>
             </motion.form>
@@ -1189,7 +1408,7 @@ export function WorkerAuthPage({ mode = 'login' }) {
           mobile={mobile}
           loading={loading}
           onCancel={() => setCheckoutOpen(false)}
-          onConfirm={verifyOtp}
+          onConfirm={handleMockRegistrationPayment}
         />
       )}
 

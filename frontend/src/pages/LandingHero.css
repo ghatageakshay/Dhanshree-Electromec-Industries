@@ -882,25 +882,42 @@
   box-shadow: 0 24px 60px rgba(6, 26, 54, 0.32), 0 0 0 4px rgba(255, 203, 69, 0.14);
 }
 
-.lp-energy-line {
+.lp-step-connector {
   position: absolute;
   top: 2rem;
-  left: 12.5%;
-  right: 12.5%;
+  left: calc(50% + 2rem);
+  right: calc(-50% + 0.5rem);
   height: 4px;
-  transform: translateY(-50%);
   border-radius: 9999px;
   z-index: 0;
-  overflow: hidden;
   background: linear-gradient(90deg, rgba(18, 79, 190, 0.2), rgba(255, 203, 69, 0.6), rgba(18, 79, 190, 0.2));
+  transform-origin: left center;
 }
 
-.lp-energy-line::after {
+.lp-step-connector-mobile {
+  position: absolute;
+  left: 50%;
+  bottom: -1.5rem;
+  width: 4px;
+  height: 1.5rem;
+  margin-left: -2px;
+  border-radius: 9999px;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(18, 79, 190, 0.2), rgba(255, 203, 69, 0.75));
+  transform-origin: top center;
+}
+
+.lp-step-connector::after,
+.lp-step-connector-mobile::after {
   content: "";
   position: absolute;
   inset: 0;
-  width: 35%;
   background: linear-gradient(90deg, transparent, #ffcb45, #ffffff, transparent);
+  opacity: 0.75;
+}
+
+.lp-step-connector-mobile::after {
+  background: linear-gradient(180deg, transparent, #ffcb45, #ffffff, transparent);
 }
 
 .lp-cta-gold {
@@ -918,10 +935,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lp-energy-line::after {
-    animation: lp-pulse-line 6.5s linear infinite;
-  }
-
   .lp-step-node {
     animation: lp-node-glow 6s ease-in-out infinite;
   }
@@ -935,11 +948,6 @@
     background-size: 220% 100%;
     animation: lp-shimmer 8s linear infinite;
   }
-}
-
-@keyframes lp-pulse-line {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(380%); }
 }
 
 @keyframes lp-node-glow {

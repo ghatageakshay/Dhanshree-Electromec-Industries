@@ -95,7 +95,14 @@ export function ServiceDetailModal({ service, onClose }) {
   const title = lang === 'mr' ? service.nameMr : service.nameEn;
   const desc = lang === 'mr' ? service.descriptionMr : service.descriptionEn;
   const waText = encodeURIComponent(
-    `नमस्कार, मला "${title}" या सेवेबाबत माहिती हवी आहे.`
+    lang === 'mr'
+      ? `नमस्कार, मला "${title}" या सेवेबाबत माहिती हवी आहे.`
+      : `Hello, I would like more information about "${title}" service.`
+  );
+  const customerWaText = encodeURIComponent(
+    lang === 'mr'
+      ? `नमस्कार, मला ग्राहक म्हणून "${title}" ही सेवा घ्यायची आहे. कृपया संपर्क करा.`
+      : `Hello, I would like to get "${title}" service as a customer. Please contact me.`
   );
 
   return (
@@ -171,6 +178,21 @@ export function ServiceDetailModal({ service, onClose }) {
                 </button>
               </Link>
             )}
+            <a
+              href={`https://wa.me/917620260516?text=${customerWaText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full"
+            >
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              >
+                <Wrench className="w-5 h-5" />
+                {t('services.getService')}
+              </Button>
+            </a>
           </div>
           </div>
         </motion.div>

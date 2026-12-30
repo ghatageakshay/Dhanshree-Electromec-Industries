@@ -56,6 +56,28 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // New registrations remain pending until the registration fee is verified.
+    accountStatus: {
+      type: String,
+      enum: ['pending', 'active'],
+      default: 'active',
+    },
+    registrationVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+    pendingRegistrationOrderId: {
+      type: String,
+      trim: true,
+      default: '',
+      select: false,
+    },
+    pendingRegistrationAmountInr: {
+      type: Number,
+      min: 0,
+      default: null,
+      select: false,
+    },
     lastLoginAt: {
       type: Date,
     },

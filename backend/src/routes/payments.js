@@ -2,14 +2,68 @@ import crypto from 'crypto';
 import express from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { authenticate, getActiveSubscription, requireRole } from '../middleware/auth.js';
+import {
+  authenticate,
+  authenticateRegistration,
+  getActiveSubscription,
+  requireRole,
+} from '../middleware/auth.js';
 import { Package, Payment } from '../models/index.js';
 import {
   activateSubscriptionForPayment,
+  getRegistrationFeeDetails,
   verifyRazorpaySignature,
 } from '../services/paymentService.js';
 
 const router = express.Router();
+
+// POST /api/payments/registration/create-order
+router.post('/registration/create-order', authenticateRegistration, async (req, res, next) => {
+  try {
+    const fee = getRegistrationFeeDetails();
+    if (!fee) return res.status(503).json({ error: 'Registration payments are currently unavailable' });
+
+    let orderId = `order_mock_registration_${crypto.randomBytes(6).toString('hex')}`;
+    if (fee.provider === 'razorpay') {
+      const auth = Buffer.from(`${env.razorpayKeyId}:${env.razorpayKeySecret}`).toString('base64');
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: fee.amountInr * 100,
+          currency: 'INR',
+          receipt: `reg_${Date.now()}`,
+        }),
+      });
+      const rzpData = await rzpRes.json();
+      if (!rzpRes.ok) {
+        return res.status(502).json({ error: rzpData.error?.description || 'Razorpay order failed' });
+      }
+      orderId = rzpData.id;
+    }
+
+    await req.registrationUser.updateOne({
+      $set: {
+        pendingRegistrationOrderId: orderId,
+        pendingRegistrationAmountInr: fee.amountInr,
+      },
+    });
+
+    return res.status(201).json({
+      orderId,
+      amountPaise: fee.amountInr * 100,
+      amountInr: fee.amountInr,
+      currency: 'INR',
+      keyId: env.razorpayKeyId || 'rzp_test_mock',
+      mockMode: fee.provider === 'mock',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // POST /api/payments/create-order
 router.post('/create-order', authenticate, requireRole('worker'), async (req, res, next) => {

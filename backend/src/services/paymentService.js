@@ -10,12 +10,23 @@ export function getRegistrationFee() {
   return { provider: 'mock', amountInr };
 }
 
+export function getRegistrationFeeDetails() {
+  const amountInr = env.registrationFeeInr;
+  if (!Number.isSafeInteger(amountInr) || amountInr <= 0) return null;
+  if (env.mockPayments) return { provider: 'mock', amountInr };
+  if (!env.razorpayKeyId || !env.razorpayKeySecret) return null;
+  return { provider: 'razorpay', amountInr };
+}
+
 export function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
   const expected = crypto
     .createHmac('sha256', secret)
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+  const expectedBuffer = Buffer.from(expected);
+  const signatureBuffer = Buffer.from(signature || '');
+  return expectedBuffer.length === signatureBuffer.length &&
+    crypto.timingSafeEqual(expectedBuffer, signatureBuffer);
 }
 
 export function calculateExtendedEndDate(existingEndDate, durationDays, now = new Date()) {
