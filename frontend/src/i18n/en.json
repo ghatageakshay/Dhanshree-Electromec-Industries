@@ -230,7 +230,7 @@
     "oneJob": "Job",
     "previousPage": "Previous",
     "nextPage": "Next",
-    "requestInfo": "Request Info (Forward to Admin)",
+    "requestInfo": "Get Details on WhatsApp",
     "requestSent": "Forwarded to Admin ✓",
     "requestHint": "Admin will send full job details to your WhatsApp.",
     "clearCategory": "Clear category filter",
