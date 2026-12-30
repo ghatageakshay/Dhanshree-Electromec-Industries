@@ -1,6 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeJobForAccess } from '../src/routes/jobs.js';
+import { sanitizeJobForAccess, workerJobFilter } from '../src/routes/jobs.js';
+
+test('worker job matching requires a chosen category and one saved district or taluka', () => {
+  const query = workerJobFilter({
+    categories: [{ _id: 'wiring' }, { _id: 'solar' }],
+    preferredLocations: [
+      { state: 'Maharashtra', district: 'Nanded', taluka: 'Loha' },
+      { state: 'Maharashtra', district: 'Latur', taluka: '' },
+    ],
+  });
+  assert.deepEqual(query, {
+    category: { $in: ['wiring', 'solar'] },
+    $or: [
+      { 'location.state': 'Maharashtra', 'location.district': 'Nanded', 'location.taluka': 'Loha' },
+      { 'location.state': 'Maharashtra', 'location.district': 'Latur' },
+    ],
+  });
+});
+
+test('workers without saved categories or locations receive no jobs', () => {
+  const noJobs = { category: { $in: [] } };
+  assert.deepEqual(workerJobFilter(), noJobs);
+  assert.deepEqual(workerJobFilter({ categories: [{ _id: 'solar' }] }), noJobs);
+  assert.deepEqual(workerJobFilter({ preferredLocations: [{ district: 'Latur' }] }), noJobs);
+});
 
 const sampleJob = {
   _id: '65f000000000000000000001',

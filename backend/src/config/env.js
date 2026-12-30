@@ -12,6 +12,7 @@ export const env = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   mockOtp: process.env.MOCK_OTP !== 'false',
   mockPayments: process.env.MOCK_PAYMENTS !== 'false',
+  registrationFeeInr: Number(process.env.REGISTRATION_FEE_INR || 399),
   mockWhatsapp: process.env.MOCK_WHATSAPP !== 'false',
   seedAdminEmail:
     process.env.SEED_ADMIN_EMAIL || 'admin@dhanashreeelectromech.in',

@@ -14,6 +14,7 @@ import {
   otpRequestLimiter,
 } from '../middleware/rateLimit.js';
 import { AuditLog, Consent, User, WorkerProfile } from '../models/index.js';
+import { getRegistrationFee } from '../services/paymentService.js';
 import {
   addressSchema,
   dobSchema,
@@ -45,6 +46,12 @@ const verifyOtpSchema = z.object({
   preferredLocations: z.array(preferredLocationSchema).optional(),
   whatsappConsent: z.boolean().optional(),
   termsAccepted: z.boolean().optional(),
+  registrationPayment: z.object({
+    provider: z.literal('mock'),
+    method: z.enum(['upi', 'card']),
+    amountInr: z.number().int().positive(),
+    confirmed: z.literal(true),
+  }).optional(),
   preferredLanguage: z.enum(['mr', 'en']).optional(),
 });
 
@@ -145,6 +152,7 @@ router.post('/worker/verify-otp', authVerifyLimiter, async (req, res, next) => {
       preferredLocations,
       whatsappConsent,
       termsAccepted,
+      registrationPayment,
       preferredLanguage,
     } = parsed.data;
 
@@ -172,14 +180,8 @@ router.post('/worker/verify-otp', authVerifyLimiter, async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid OTP' });
     }
 
-    user.otpHash = undefined;
-    user.otpExpiresAt = undefined;
-    user.otpAttempts = 0;
-    user.lastLoginAt = new Date();
-    if (preferredLanguage) user.preferredLanguage = preferredLanguage;
-    await user.save();
-
     let profile = await WorkerProfile.findOne({ userId: user._id });
+    let receipt;
     if (!profile) {
       if (!name || !dob || !gender || !highestEducation || !address) {
         return res.status(400).json({
@@ -196,6 +198,23 @@ router.post('/worker/verify-otp', authVerifyLimiter, async (req, res, next) => {
         return res.status(400).json({ error: 'Please accept Terms and Privacy Policy' });
       }
 
+      const fee = getRegistrationFee();
+      if (!fee) {
+        return res.status(503).json({ error: 'Registration payments are currently unavailable' });
+      }
+      if (!registrationPayment) {
+        return res.status(400).json({ error: 'Please confirm the current registration fee' });
+      }
+      if (registrationPayment.amountInr !== fee.amountInr) {
+        return res.status(409).json({ error: 'The registration fee changed. Review the new amount.' });
+      }
+      receipt = {
+        ...fee,
+        method: registrationPayment.method,
+        reference: `REG-MOCK-${crypto.randomUUID()}`,
+        confirmedAt: new Date(),
+      };
+
       if (email) {
         const emailOwner = await User.findOne({
           email: email.toLowerCase(),
@@ -204,12 +223,38 @@ router.post('/worker/verify-otp', authVerifyLimiter, async (req, res, next) => {
         if (emailOwner) {
           return res.status(400).json({ error: 'Email is already registered to another account' });
         }
-        user.email = email.toLowerCase();
-        await user.save();
       }
+    }
 
+    // Consume the OTP once, only after a new worker's form and fee are valid.
+    const verifiedUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        deletedAt: null,
+        isBlocked: false,
+        otpHash: user.otpHash,
+        otpExpiresAt: { $gt: new Date() },
+        otpAttempts: { $lt: 5 },
+      },
+      {
+        $unset: { otpHash: 1, otpExpiresAt: 1 },
+        $set: {
+          otpAttempts: 0,
+          lastLoginAt: new Date(),
+          ...(preferredLanguage && { preferredLanguage }),
+          ...(!profile && email && { email: email.toLowerCase() }),
+        },
+      },
+      { new: true }
+    );
+    if (!verifiedUser) {
+      return res.status(400).json({ error: 'Please request a new OTP first' });
+    }
+
+    if (!profile) {
       profile = await WorkerProfile.create({
         userId: user._id,
+        registrationPayment: receipt,
         name,
         dob: new Date(dob),
         gender,
@@ -251,11 +296,12 @@ router.post('/worker/verify-otp', authVerifyLimiter, async (req, res, next) => {
 
     return res.json({
       token,
+      registrationPayment: receipt,
       user: {
         id: user._id,
         role: user.role,
         mobile: user.mobile,
-        preferredLanguage: user.preferredLanguage,
+        preferredLanguage: verifiedUser.preferredLanguage,
       },
       profile,
       subscription,

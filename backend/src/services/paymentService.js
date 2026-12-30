@@ -1,5 +1,14 @@
 import crypto from 'crypto';
+import { env } from '../config/env.js';
 import { Package, Payment, Subscription } from '../models/index.js';
+
+export function getRegistrationFee() {
+  const amountInr = env.registrationFeeInr;
+  if (!env.mockPayments || !Number.isSafeInteger(amountInr) || amountInr <= 0) {
+    return null;
+  }
+  return { provider: 'mock', amountInr };
+}
 
 export function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
   const expected = crypto

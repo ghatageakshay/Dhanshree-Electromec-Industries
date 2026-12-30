@@ -123,10 +123,12 @@ const SAMPLE_JOB_PREVIEWS = [
 
 export function LandingPage() {
   const { lang, t } = useLanguage();
-  const { user, subscription } = useAuth();
+  const { user, subscription, loading: authLoading } = useAuth();
+  const isWorker = user?.role === 'worker';
   const prefersReduced = useReducedMotion();
 
   const [activeJobs, setActiveJobs] = useState(null);
+  const [jobPreviews, setJobPreviews] = useState([]);
   const [serviceCount, setServiceCount] = useState(null);
   const [categories, setCategories] = useState([]);
   const [packages, setPackages] = useState([]);
@@ -138,22 +140,41 @@ export function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
+    if (authLoading) return;
     let active = true;
-    apiRequest('/public/active-jobs/count')
-      .then(({ count }) => {
-        if (active && Number.isInteger(count)) setActiveJobs(count);
-      })
-      .catch(() => {
-        if (active) setActiveJobs(null);
-      });
+    setLoading(true);
+    const listings = isWorker
+      ? apiRequest('/jobs?status=active&limit=3')
+      : apiRequest('/public/categories');
+    if (!isWorker) {
+      apiRequest('/public/active-jobs/count')
+        .then(({ count }) => {
+          if (active && Number.isInteger(count)) setActiveJobs(count);
+        })
+        .catch(() => {
+          if (active) setActiveJobs(null);
+        });
+    }
 
     Promise.all([
-      apiRequest('/public/categories').catch(() => ({ categories: null })),
+      listings.catch(() => ({ categories: null })),
       apiRequest('/public/packages').catch(() => ({ packages: [] })),
       apiRequest('/public/content').catch(() => ({ content: null })),
     ]).then(([catRes, pkgRes, contentRes]) => {
       if (!active) return;
-      setServiceCount(catRes.categories?.length ?? Object.keys(SERVICE_THEMES).length);
+      if (isWorker) {
+        setActiveJobs(catRes.pagination?.total ?? null);
+        setJobPreviews((catRes.jobs || []).map((job) => ({
+          id: job._id,
+          titleEn: job.title,
+          titleMr: job.titleMr || job.title,
+          categoryEn: job.category?.nameEn,
+          categoryMr: job.category?.nameMr,
+          district: job.location.district,
+          status: job.status,
+        })));
+      }
+      setServiceCount(catRes.categories?.length ?? (isWorker ? 0 : Object.keys(SERVICE_THEMES).length));
       setCategories(catRes.categories || []);
       setPackages(pkgRes.packages || []);
       setContent(contentRes.content || null);
@@ -162,7 +183,7 @@ export function LandingPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authLoading, isWorker, user]);
 
   const howSteps = [
     { num: 1, icon: UserPlus, title: t('howItWorks.step1Title'), desc: t('howItWorks.step1Desc') },
@@ -356,10 +377,15 @@ export function LandingPage() {
               {t('services.tag')}
             </span>
             <h2 className="mt-3 text-2xl sm:text-4xl font-heading font-extrabold text-[#0c2647] tracking-tight">
-              {t('services.title')}
+              {t(isWorker ? 'jobs.servicesTitle' : 'services.title')}
             </h2>
             <p className="mt-2.5 text-sm sm:text-base text-[#425674] max-w-2xl mx-auto">
-              {t('services.subtitle')}
+              {t(isWorker ? 'jobs.servicesSubtitle' : 'services.subtitle')}
+              {isWorker && (
+                <Link to="/profile" className="ml-2 font-bold text-royal underline">
+                  {t('jobs.editPreferences')}
+                </Link>
+              )}
             </p>
           </motion.div>
 
@@ -538,7 +564,7 @@ export function LandingPage() {
                 {t('jobPreview.title')}
               </h2>
               <p className="mt-1.5 text-sm sm:text-base text-[#cfe0ff]">
-                {t('jobPreview.subtitle')}
+                {t(isWorker ? 'jobs.servicesSubtitle' : 'jobPreview.subtitle')}
               </p>
             </motion.div>
             <Link to={user ? '/jobs' : '/register'}>
@@ -553,7 +579,10 @@ export function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {SAMPLE_JOB_PREVIEWS.map((job, i) => (
+            {isWorker && !loading && !jobPreviews.length && (
+              <p className="text-sm text-[#cfe0ff]">{t('jobs.noMatches')}</p>
+            )}
+            {!authLoading && !loading && (isWorker ? jobPreviews : SAMPLE_JOB_PREVIEWS).map((job, i) => (
               <motion.div
                 key={job.id}
                 initial={prefersReduced ? false : { opacity: 0, y: 20 }}
@@ -582,17 +611,19 @@ export function LandingPage() {
                     <MapPin className="w-3.5 h-3.5 text-[#ffcb45]" />
                     <span>{job.district}</span>
                   </div>
-                  <div className="mt-3 text-xs font-mono text-[#e0ecff] bg-[#041126]/60 border border-white/10 px-3 py-1.5 rounded-lg inline-block">
-                    {t('jobPreview.contactMasked')}
-                  </div>
+                  {!isWorker && (
+                    <div className="mt-3 text-xs font-mono text-[#e0ecff] bg-[#041126]/60 border border-white/10 px-3 py-1.5 rounded-lg inline-block">
+                      {t('jobPreview.contactMasked')}
+                    </div>
+                  )}
                 </div>
 
                 <Link
-                  to={user ? '/subscription' : '/register'}
+                  to={isWorker ? '/jobs' : user ? '/subscription' : '/register'}
                   className="mt-5 inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-white/10 hover:bg-[#ffcb45] text-[#ffcb45] hover:text-[#061a36] border border-[#ffcb45]/30 text-xs font-extrabold transition-all duration-200"
                 >
-                  <Lock className="w-3.5 h-3.5" />
-                  {t('jobPreview.subscribeUnlock')}
+                  {isWorker ? <ArrowRight className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                  {t(isWorker ? 'jobPreview.viewAll' : 'jobPreview.subscribeUnlock')}
                 </Link>
               </motion.div>
             ))}

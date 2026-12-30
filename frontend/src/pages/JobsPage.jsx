@@ -11,7 +11,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SERVICE_ICONS } from '../components/landing/ServiceDetailModal';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -36,16 +36,20 @@ const SERVICE_ACCENTS = [
 export function JobsPage() {
   const { lang, t } = useLanguage();
   const { user, loading: authLoading } = useAuth();
+  const isWorker = user?.role === 'worker';
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const receipt = state?.registrationPayment;
   const jobsSectionRef = useRef(null);
 
   const [jobs, setJobs] = useState([]);
   const [hasFullAccess, setHasFullAccess] = useState(false);
   const [categories, setCategories] = useState([]);
-  const [locations, setLocations] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [requestedMap, setRequestedMap] = useState({});
 
-  const [scope, setScope] = useState('preferred');
   const [statusFilter, setStatusFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
@@ -57,33 +61,32 @@ export function JobsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (receipt) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [receipt]);
+
+  useEffect(() => {
     if (authLoading) return;
     if (!user) {
       navigate('/login');
       return;
     }
-    Promise.all([
-      apiRequest('/public/categories').catch(() => ({ categories: [] })),
-      apiRequest('/public/locations').catch(() => ({ locations: [] })),
-      apiRequest('/jobs/my/requests').catch(() => ({ requests: [] })),
-    ]).then(([catRes, locRes, reqRes]) => {
-      setCategories(catRes.categories || []);
-      setLocations(locRes.locations || []);
-      const map = {};
-      for (const r of reqRes.requests || []) {
-        map[r.jobId] = r.status;
-      }
-      setRequestedMap(map);
-    });
+    let active = true;
+    apiRequest('/jobs/my/requests')
+      .then(({ requests }) => {
+        if (active) setRequestedMap(Object.fromEntries(requests.map((r) => [r.jobId, r.status])));
+      })
+      .catch(() => { if (active) setRequestedMap({}); });
+    return () => { active = false; };
   }, [authLoading, user, navigate]);
 
   useEffect(() => {
     if (authLoading || !user) return;
     let active = true;
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
-    params.set('scope', scope);
     params.set('limit', '50');
+    params.set('page', String(page));
     if (statusFilter) params.set('status', statusFilter);
     if (categoryFilter) params.set('category', categoryFilter);
     if (districtFilter) params.set('district', districtFilter);
@@ -92,24 +95,32 @@ export function JobsPage() {
       .then((res) => {
         if (!active) return;
         setJobs(res.jobs || []);
+        setCategories(res.categories || []);
+        setDistricts(res.districts || []);
+        setPagination(res.pagination);
         setHasFullAccess(Boolean(res.hasFullAccess));
         setLoading(false);
       })
-      .catch(() => {
-        if (active) setLoading(false);
+      .catch((err) => {
+        if (!active) return;
+        setJobs([]);
+        setPagination({ total: 0, totalPages: 0 });
+        setError(err.message);
+        setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [user, scope, statusFilter, categoryFilter, districtFilter]);
+  }, [authLoading, user, statusFilter, categoryFilter, districtFilter, page]);
 
-  const handleSelectService = (catId) => {
-    setCategoryFilter(catId);
-    setScope('all');
-    setDistrictFilter('');
-    setTimeout(() => {
-      jobsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
+  const goToPage = (nextPage) => {
+    setPage(nextPage);
+    jobsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const updateFilter = (setFilter, value) => {
+    setFilter(value);
+    setPage(1);
   };
 
   const handleRequestJob = async (jobId) => {
@@ -133,8 +144,6 @@ export function JobsPage() {
     }
   };
 
-  const uniqueDistricts = Array.from(new Set(locations.map((l) => l.district)));
-
   const statusLabel = (s) => {
     if (s === 'new') return t('jobs.statusNew');
     if (s === 'ongoing') return t('jobs.statusOngoing');
@@ -157,6 +166,24 @@ export function JobsPage() {
   return (
     <div className="bg-slate-50 min-h-[calc(100vh-4rem)] py-8 px-4 pb-24">
       <div className="max-w-6xl mx-auto space-y-8">
+        {receipt && (
+          <div role="status" className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+            <CheckCircle2 className="h-5 w-5 shrink-0" />
+            <span className="flex-1">
+              {t('auth.registrationSuccess')
+                .replace('{amount}', `₹${receipt.amountInr.toLocaleString('en-IN')}`)
+                .replace('{method}', t(`auth.${receipt.method}`))}
+            </span>
+            <button
+              type="button"
+              aria-label={t('services.close')}
+              onClick={() => navigate('/jobs', { replace: true })}
+              className="rounded-lg p-1 hover:bg-emerald-100 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -179,22 +206,27 @@ export function JobsPage() {
           )}
         </div>
 
-        {/* All 9 Services Grid */}
+        {/* Categories available to this account */}
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="text-xl font-heading font-extrabold text-navy">
-                {t('jobs.servicesTitle')}
+                {t(isWorker ? 'jobs.servicesTitle' : 'jobs.allCategories')}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                {t('jobs.servicesSubtitle')}
-              </p>
+              {isWorker && (
+                <p className="text-xs sm:text-sm text-slate-600">
+                  {t('jobs.servicesSubtitle')}{' '}
+                  <Link to="/profile" className="font-bold text-royal underline underline-offset-2">
+                    {t('jobs.editPreferences')}
+                  </Link>
+                </p>
+              )}
             </div>
             {categoryFilter && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCategoryFilter('')}
+                onClick={() => updateFilter(setCategoryFilter, '')}
               >
                 {t('jobs.clearCategory')}
               </Button>
@@ -210,7 +242,11 @@ export function JobsPage() {
                 <button
                   key={cat._id}
                   type="button"
-                  onClick={() => handleSelectService(cat._id)}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setCategoryFilter(cat._id);
+                    goToPage(1);
+                  }}
                   className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
                     selected
                       ? 'bg-navy text-white border-bright-yellow shadow-lg scale-[1.02]'
@@ -229,7 +265,7 @@ export function JobsPage() {
                         selected ? 'text-bright-yellow' : 'text-poster-red'
                       }`}
                     >
-                      <span>10 {t('nav.jobs')}</span>
+                      <span>{cat.jobCount} {t(cat.jobCount === 1 ? 'jobs.oneJob' : 'nav.jobs')}</span>
                       <ArrowRight className="w-3 h-3" />
                     </div>
                   </div>
@@ -260,43 +296,18 @@ export function JobsPage() {
                 {lang === 'mr' ? activeCategory.nameMr : activeCategory.nameEn}
               </Badge>
               <span className="text-xs font-bold text-slate-500">
-                ({jobs.length} {t('jobs.resultsCount')})
+                ({pagination.total} {t('jobs.resultsCount')})
               </span>
             </div>
           )}
 
           <Card className="p-4 space-y-3 border border-slate-200">
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setScope('preferred')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border-2 cursor-pointer ${
-                  scope === 'preferred'
-                    ? 'bg-royal text-white border-royal'
-                    : 'bg-white text-navy border-slate-200'
-                }`}
-              >
-                {t('jobs.preferredOnly')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setScope('all')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border-2 cursor-pointer ${
-                  scope === 'all'
-                    ? 'bg-royal text-white border-royal'
-                    : 'bg-white text-navy border-slate-200'
-                }`}
-              >
-                {t('jobs.allLocations')}
-              </button>
-
-              <span className="w-px bg-slate-200 mx-1 hidden sm:inline-block" />
-
               {['', 'new', 'ongoing', 'closed'].map((st) => (
                 <button
                   key={st || 'all'}
                   type="button"
-                  onClick={() => setStatusFilter(st)}
+                  onClick={() => updateFilter(setStatusFilter, st)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 cursor-pointer ${
                     statusFilter === st
                       ? 'bg-bright-yellow text-navy border-navy'
@@ -310,11 +321,12 @@ export function JobsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
+                aria-label={t(isWorker ? 'jobs.myCategories' : 'jobs.allCategories')}
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                onChange={(e) => updateFilter(setCategoryFilter, e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-navy outline-none"
               >
-                <option value="">{t('jobs.allCategories')}</option>
+                <option value="">{t(isWorker ? 'jobs.myCategories' : 'jobs.allCategories')}</option>
                 {categories.map((c) => (
                   <option key={c._id} value={c._id}>
                     {lang === 'mr' ? c.nameMr : c.nameEn}
@@ -323,12 +335,13 @@ export function JobsPage() {
               </select>
 
               <select
+                aria-label={t(isWorker ? 'jobs.preferredOnly' : 'jobs.allLocations')}
                 value={districtFilter}
-                onChange={(e) => setDistrictFilter(e.target.value)}
+                onChange={(e) => updateFilter(setDistrictFilter, e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-navy outline-none"
               >
-                <option value="">{t('jobs.allLocations')}</option>
-                {uniqueDistricts.map((d) => (
+                <option value="">{t(isWorker ? 'jobs.preferredOnly' : 'jobs.allLocations')}</option>
+                {districts.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
@@ -345,13 +358,12 @@ export function JobsPage() {
           ) : jobs.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title={t('common.emptyTitle')}
-              subtitle={t('common.emptySubtitle')}
+              title={t('jobs.noMatches')}
               action={
-                scope === 'preferred' && (
-                  <Button variant="secondary" size="sm" onClick={() => setScope('all')}>
-                    {t('jobs.allLocations')}
-                  </Button>
+                isWorker && (
+                  <Link to="/profile" className="font-bold text-royal underline">
+                    {t('jobs.editPreferences')}
+                  </Link>
                 )
               }
             />
@@ -375,7 +387,9 @@ export function JobsPage() {
                         <MapPin className="w-4 h-4 text-poster-red shrink-0" />
                         <span>
                           {job.location?.district}
-                          {job.location?.taluka ? `, ${job.location.taluka}` : ''}
+                          {job.location?.taluka && job.location.taluka !== job.location.district
+                            ? `, ${job.location.taluka}`
+                            : ''}
                         </span>
                       </div>
 
@@ -441,6 +455,17 @@ export function JobsPage() {
                   </Card>
                 );
               })}
+            </div>
+          )}
+          {!loading && pagination.totalPages > 1 && (
+            <div className="flex items-center justify-center gap-4">
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
+                {t('jobs.previousPage')}
+              </Button>
+              <span className="text-sm font-semibold text-navy">{page} / {pagination.totalPages}</span>
+              <Button variant="outline" size="sm" disabled={page >= pagination.totalPages} onClick={() => goToPage(page + 1)}>
+                {t('jobs.nextPage')}
+              </Button>
             </div>
           )}
         </div>

@@ -40,6 +40,17 @@ const workerProfileSchema = new mongoose.Schema(
       trim: true,
       maxlength: 120,
     },
+    // A one-time mock receipt, separate from paid subscription transactions.
+    registrationPayment: {
+      type: new mongoose.Schema({
+        provider: { type: String, enum: ['mock'], required: true },
+        method: { type: String, enum: ['upi', 'card'] },
+        amountInr: { type: Number, min: 1, required: true },
+        reference: { type: String, required: true },
+        confirmedAt: { type: Date, required: true },
+      }, { _id: false }),
+      immutable: true,
+    },
     dob: {
       type: Date,
     },
